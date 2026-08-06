@@ -2,7 +2,7 @@ Package: lmbreak
 Type: Package
 Title: Linear Regression with Unknown Breakpoints
 Version: 0.1.2
-Date: 2026-07-15
+Date: 2026-08-06
 Authors@R: c(
     person("Brice", "Ozenne", role = c("aut", "cre"), email = "brice.mh.ozenne@gmail.com", comment = c(ORCID = "0000-0001-9694-2956"))
 	)
@@ -42,8 +42,8 @@ Collate:
     'lmbreak-package.R'
     'lmbreak.R'
     'lmbreak.options.R'
+    'lmmbreak.R'
     'logLik.R'
-    'mixedbreak.R'
     'mlmbreak.R'
     'model.frame.R'
     'model.tables.R'

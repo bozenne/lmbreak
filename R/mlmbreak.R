@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: apr  9 2024 (12:22) 
 ## Version: 
-## Last-Updated: jul 18 2024 (16:25) 
+## Last-Updated: aug  5 2026 (15:30) 
 ##           By: Brice Ozenne
-##     Update #: 121
+##     Update #: 122
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -62,7 +62,10 @@
 mlmbreak <- function(formula, data, cluster, trace = 1, cpus = 1, ...){
 
     ## ** normalize user input
+    ## *** data
     data <- as.data.frame(data)
+    
+    ## *** cluster
     if(!is.character(cluster) || length(cluster)!=1){
         stop("Argument \'cluster\' should be character string of length 1. \n")
     }
@@ -76,7 +79,7 @@ mlmbreak <- function(formula, data, cluster, trace = 1, cpus = 1, ...){
         stop("Argument \'cluster\' cannot take value \"",cluster,"\" as it is a reserved name. \n")
     }
 
-    ## cpus
+    ## *** cpus
     max.cpus <- parallel::detectCores()
     if(length(cpus)!=1){
         stop("Argument \'cpus\' should have length 1.\n ")

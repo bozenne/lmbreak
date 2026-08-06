@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  5 2024 (15:33) 
 ## Version: 
-## Last-Updated: maj 11 2026 (17:06) 
+## Last-Updated: aug  5 2026 (15:22) 
 ##           By: Brice Ozenne
-##     Update #: 1469
+##     Update #: 1470
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -16,7 +16,7 @@
 ### Code:
 
 ## * lmbreak (documentation)
-#' @title Fit Breakpoint model
+#' @title Fit a Breakpoint model
 #' @description Fit a linear regression with breakpoints.
 #' @name lmbreak
 #'
@@ -104,7 +104,6 @@
 ##' predict(eCov.lmbreak101, newdata = gridCov101, continuity = FALSE, extrapolate = TRUE)
 
 ## * lmbreak (code)
-#' @rdname breakpoint
 #' @export
 lmbreak <- function(formula, data, pattern = NULL, start = NULL, range = NULL, 
                     se = FALSE,

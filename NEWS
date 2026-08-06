@@ -8,7 +8,7 @@ REMOVE: element or software dependency removed from the package.
 
 * Version 0.1.2
 ** User visible changes
-      - NEW FEATURE: add function logLik_mixed10 evaluating the log-likelihood in a simple breakpoint model with random effects.
+      - NEW FEATURE: add function lmmbreak to fit a single breakpoint model with random effects using maximum likelihood.
 
 * Version 0.1.1
 

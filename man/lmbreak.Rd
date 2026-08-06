@@ -2,7 +2,7 @@
 % Please edit documentation in R/lmbreak.R
 \name{lmbreak}
 \alias{lmbreak}
-\title{Fit Breakpoint model}
+\title{Fit a Breakpoint model}
 \usage{
 lmbreak(
   formula,

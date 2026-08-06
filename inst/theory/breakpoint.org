@@ -105,7 +105,7 @@ gradient descent based on sub-derivatives
  plug-in the OLS estimator:
 #+BEGIN_EXPORT latex
 \begin{align*}
-\tilde{\beta}(\psi) &= \frac{\sum_{i=1}^n X_i Y_i - (X_i - \psi)_+ Y_i}{\sum_{i=1}^n (X_i + (X_i - \psi)_+)^2} = \frac{\sum_{i=1}^n \Ind[X_i \leq \psi] X_i Y_i}{\sum_{i=1}^n \Ind[X_i \leq \psi] X^2_i} 
+\tilde{\beta}(\psi) &= \frac{\sum_{i=1}^n X_i Y_i - (X_i - \psi)_+ Y_i}{\sum_{i=1}^n (X_i + (X_i - \psi)_+)^2} = \frac{\sum_{i=1}^n \Ind[X_i \leq \psi] X_i Y_i + \sum_{i=1}^n \Ind[X_i > \psi] \psi Y_i}{\sum_{i=1}^n \Ind[X_i \leq \psi] X^2_i + \sum_{i=1}^n \Ind[X_i > \psi] \psi^2} 
 \end{align*}
 #+END_EXPORT
 
@@ -127,19 +127,19 @@ So the first 'derivative' should solve:
 & - \tilde{\beta}(\psi)\sum_{i=1}^n\frac{\partial (X_i - \psi)_+}{\partial \psi}(Y_i - \tilde{\beta}(\psi) X_i + \tilde{\beta}(\psi)(X_i - \psi)_+ ) 
 \end{align*}
 #+END_EXPORT
-Noticing that \(\tilde{\beta}(\psi)\) is a step function with jumps at
-\((X_i)_{i\in\{1,\ldots,n\}}\). If the breakpoint does not coincide
-with any datapoint, it has derivative 0 w.r.t. \(\psi\). Under such
-assumption, the previous expression simplifies into:
+# Noticing that \(\tilde{\beta}(\psi)\) is a step function with jumps at
+# \((X_i)_{i\in\{1,\ldots,n\}}\). If the breakpoint does not coincide
+# with any datapoint, it has derivative 0 w.r.t. \(\psi\). Under such
+# assumption, the previous expression simplifies into:
 
-#+BEGIN_EXPORT latex
-\begin{align*}
-0 =& - \tilde{\beta}(\psi)\sum_{i=1}^n \Ind[X_i \geq \psi] (Y_i - \tilde{\beta}(\psi) \psi)  \\
-\frac{1}{n}\sum_{i=1}^n \Ind[X_i \geq \psi] Y_i =& \tilde{\beta}(\psi) \psi
-\end{align*}
-#+END_EXPORT
+# #+BEGIN_EXPORT latex
+# \begin{align*}
+# 0 =& - \tilde{\beta}(\psi)\sum_{i=1}^n \Ind[X_i \geq \psi] (Y_i - \tilde{\beta}(\psi) \psi)  \\
+# \frac{1}{n}\sum_{i=1}^n \Ind[X_i \geq \psi] Y_i =& \tilde{\beta}(\psi) \psi
+# \end{align*}
+# #+END_EXPORT
 
-So the breakpoint should be such that the average post-breakpoint value equal the fitted plateau.
+# So the breakpoint should be such that the average post-breakpoint value equal the fitted plateau.
 
 \clearpage
 
@@ -339,7 +339,7 @@ this will typically be very slow:
 - e.g. for a single subject at a single timepoint:
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
 system.time( ## single subject
-  resIntegral2 <- logLik_mixed10(
+  resIntegral2 <- .logLik.lmmbreak(
     Y = df.sim[df.sim$id==1,"Y"], t = df.sim[df.sim$id==1,"X"],
     beta = betaT, psi = psiT, tau_uu = MtauT, sigma2 = sigma2T,
     integration = "bivariate")
@@ -348,7 +348,7 @@ system.time( ## single subject
 
 #+RESULTS:
 :   bruger   system forløbet 
-:    11.64     0.61    12.30
+:    11.70     0.70    12.51
 
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
 head(resIntegral2)
@@ -369,7 +369,6 @@ of times this direct approach is not really feasible (too slow).
 
 *** Nested univariate integrals
 
-
 To simplify the numerical integration for a bivariate integral to
 univariate integral, we start by splitting second integral depending
 on whether \(t \leq \psi + v_i\) i.e. \(v_i \geq t - \psi\):
@@ -387,7 +386,270 @@ where we introduce the notation:
 \Likelihood_{2,i,t}(\Theta) =& \int_{u_i=-\infty}^{+\infty}\int_{v_i=-\infty}^{t-\psi} \exp\left(-\frac{(Y_i - \beta (\psi + v_i) - u_i (\psi + v_i))^2}{2\sigma^2} - \frac{u_i^2 w_{u,u}+2u_i v_i w_{u,v}+v_i^2 w_{v,v}}{2}\right) dv_i du_i
 \end{align*}
 #+END_EXPORT
-Using that:
+As shown in appendix [[#SM:Integration_GaussianD]]:
+#+BEGIN_EXPORT latex
+\begin{align*}
+\int_{a}^{b} \exp\left( - \frac{1}{2}(A v_i^2 + 2 B v_i) \right) dv_i  &= \sqrt{\frac{2 \pi}{A}}\exp\left(\frac{B^2}{2 A}\right) \left(\Phi\left(\frac{bA+B}{\sqrt{A}}\right) - \Phi\left(\frac{aA+B}{\sqrt{A}}\right) \right)
+\end{align*}
+#+END_EXPORT
+so with \(a=t-\psi\), \(b=+\infty\), \(A=w_{v,v}\), and \(B = u_i
+w_{u,v}\), we obtain:
+#+LaTeX: \begin{adjustwidth}{-4em}{-4em}
+#+BEGIN_EXPORT latex
+\begin{align*}
+\Likelihood_{1,i,t}(\Theta) =&
+\sqrt{\frac{2\pi}{w_{v,v}}} \int_{-\infty}^{+\infty} \exp\left(-\frac{(Y_i - \beta t - u_i t)^2}{2\sigma^2} - \frac{u_i^2 (w_{u,u} -  \frac{w^2_{u,v}}{w_{v,v}})}{2} \right)
+                                             \left(1 - \Phi\left(\frac{w_{v,v} (t-\psi) + u_i w_{u,v}}{\sqrt{w_{v,v}}}\right)\right)du_i 
+\end{align*}
+#+END_EXPORT
+#+LaTeX: \end{adjustwidth}
+Introducing: \(C = -\frac{(Y_i - \beta t)^2}{2\sigma^2} + \frac{0.5
+w_{v,v}(Y_i t - \beta t^2)^2}{\left(w_{v,v} t^2 \sigma^2 + \sigma^4
+w_{u,u} w_{v,v} - \sigma^4 w^2_{u,v}\right)}\) \newline \hphantom{Introducing:} \(D =
+\frac{w_{v,v} t^2 + \sigma^2 w_{u,u} w_{v,v} - \sigma^2
+w^2_{u,v}}{2\sigma^2 w_{v,v}}\) and \(E=\frac{w_{v,v}(Y_i t - \beta
+t^2)}{w_{v,v} t^2 + \sigma^2 w_{u,u} w_{v,v} - \sigma^2 w^2_{u,v}}\), \newline
+It is shown in appendix [[#SM:squareL1]] that:
+  #+BEGIN_EXPORT latex
+\begin{align*}
+&-\frac{(Y_i - \beta t - u_i t)^2}{2\sigma^2} - \frac{u_i^2 (w_{u,u} -  \frac{w^2_{u,v}}{w_{v,v}})}{2}  =  C - D \left(u_i - E \right)^2
+\end{align*}
+#+END_EXPORT
+Further introducing \(F = - \frac{w_{v,v} (t-\psi)}{\sqrt{w_{v,v}}}\)
+and \(G=-\frac{w_{u,v}}{\sqrt{w_{v,v}}}\) and using that
+\(1-\Phi(x)=\Phi(-x)\).
+#+BEGIN_EXPORT latex
+\begin{align*}
+\Likelihood_{1,i,t}(\Theta) =& \sqrt{\frac{2\pi}{w_{v,v}}}\exp(C) \int_{-\infty}^{+\infty} e^{-D(u_i-E)^2} \Phi\left(F  + G u_i \right)du_i
+\end{align*}
+#+END_EXPORT
+Which, using appendix [[#SM:Integration_GaussianDCDF]], leads to
+#+BEGIN_EXPORT latex
+\boxed{
+\begin{aligned}
+\Likelihood_{1,i,t}(\Theta)  &=\frac{\sqrt{2}\pi}{\sqrt{w_{v,v}D}}\exp(C) \Phi\left(\frac{F  + G E}{1+G^2/(2*D)} \right)
+\end{aligned}
+}
+#+END_EXPORT
+
+\bigskip
+
+\noindent For the second term, we start by expanding the squares:
+#+LaTeX: \begin{adjustwidth}{-7em}{-7em}
+#+BEGIN_EXPORT latex
+\begin{align*}
+&\Likelihood_{2,i,t}(\Theta) = \int_{u_i=-\infty}^{+\infty}\int_{v_i=-\infty}^{t-\psi} \exp\left(-\frac{(Y_i - \psi (\beta + u_i) - v_i (\beta + u_i))^2}{2\sigma^2} - \frac{u_i^2 w_{u,u}+2u_i v_i w_{u,v}+v_i^2 w_{v,v}}{2}\right) dv_i du_i \\
+=& \int_{u_i=-\infty}^{+\infty}\int_{v_i=-\infty}^{t-\psi} \exp\left(-\frac{(Y_i - \psi (\beta + u_i))^2 + v^2_i (\beta + u_i)^2 - 2 v_i (\beta + u_i) (Y_i - \psi (\beta + u_i))}{2\sigma^2} - \frac{u_i^2 w_{u,u}+2u_i v_i w_{u,v}+v_i^2 w_{v,v}}{2}\right) dv_i du_i
+\end{align*}
+#+END_EXPORT
+#+LaTeX: \end{adjustwidth}
+And re-apply the result from appendix [[#SM:Integration_GaussianD]] with
+\(a=-\infty\), \(b=t-\psi\),
+\(A=w_{v,v}+\frac{(\beta+u_i)^2}{\sigma^2}\), and \(B = u_i w_{u,v} -
+h(u_i)\) where
+\(h(u_i)=\frac{(\beta+u_i)(Y_i-\psi(\beta+u_i))}{\sigma^2}\):
+
+#+LaTeX: \begin{adjustwidth}{-7em}{-7em}
+#+BEGIN_EXPORT latex
+\begin{align*}
+\sqrt{2\pi} \int_{-\infty}^{+\infty} \exp\left(-\frac{(Y_i - \psi (\beta + u_i))^2}{2\sigma^2} - \frac{u_i^2 w_{u,u} -  \frac{(u_i w_{u,v}-h(u_i))^2}{w_{v,v}+\sigma^{-2}(\beta+u_i)^2}}{2} \right)
+                                             \frac{\Phi\left( \frac{(w_{v,v}+\sigma^{-2}(\beta+u_i)^2) (t-\psi) + u_i w_{u,v} - h(u_i)}{\sqrt{w_{v,v}+\sigma^{-2}(\beta+u_i)^2}}\right)}{\sqrt{w_{v,v}+\sigma^{-2}(\beta+u_i)^2}} du_i
+\end{align*}
+#+END_EXPORT
+#+LaTeX: \end{adjustwidth}
+This can be evaluated using numerical integration,
+e.g. =stats::integrate= in \Rlogo. This approach is (much) more
+numerically efficient:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+system.time( ## whole dataset 
+  resIntegral <- .logLik.lmmbreak(
+    Y = df.sim$Y, t = df.sim$X,
+    beta = betaT, psi = psiT, sigma2 = sigma2T,
+    tau_uu = MtauT[1,1], tau_uv = MtauT[1,2], tau_vv = MtauT[2,2])
+)
+#+END_SRC
+
+#+RESULTS:
+:   bruger   system forløbet 
+:     0.14     0.00     0.15
+
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+head(resIntegral)
+#+END_SRC
+
+#+RESULTS:
+:   integral1 error1    integral2       error2 integral error    logLik
+: 1  4.220895      0 1.086702e-88 1.821438e-88 4.220895    NA 1.4400472
+: 2  4.810386      0 1.005836e-78 1.705596e-78 4.810386    NA 1.5707774
+: 3  2.947875      0 5.921995e-68 9.665419e-68 2.947875    NA 1.0810846
+: 4  3.071454      0 1.220746e-61 2.099327e-61 3.071454    NA 1.1221511
+: 5  2.468229      0 8.763755e-49 1.579133e-48 2.468229    NA 0.9035010
+: 6  2.181034      0 6.274525e-40 1.146041e-39 2.181034    NA 0.7797989
+
+
+and leads to nearly identical results:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+quantile(resIntegral$logLik[1:NROW(resIntegral2)]-resIntegral2$logLik)
+#+END_SRC
+
+#+RESULTS:
+:            0%           25%           50%           75%          100% 
+: -1.216900e-04 -8.944430e-07  5.361709e-05  2.663963e-04  3.104343e-03
+
+To total log-likelihood can be obtained by summing the =logLik= over
+rows:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+sum(resIntegral$logLik)
+#+END_SRC
+
+#+RESULTS:
+: [1] 59.6698
+
+or, equivalently, setting the argument =indiv= to =FALSE=:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+system.time(
+  logLikIntegral <- .logLik.lmmbreak(
+    Y = df.sim$Y, t = df.sim$X,
+    beta = betaT, psi = psiT, sigma2 = sigma2T,
+    tau_uu = MtauT[1,1], tau_uv = MtauT[1,2], tau_vv = MtauT[2,2],
+    indiv = FALSE)
+)
+logLikIntegral
+#+END_SRC
+
+#+RESULTS:
+:   bruger   system forløbet 
+:     0.08     0.00     0.08
+: [1] 59.6698
+
+** Direct optimisation
+
+One can then use =optim= to find for the model parameters maximizing the likelihood.
+- using a transformation to constrain the breakpoint to be within the
+  range of observation times, the variance-covariance matrix of the
+  random effect to be positive, and the variance to be positive.
+
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+system.time(
+  e.lmm <- lmmbreak(Y~0+bp(X), cluster = "id", data = df.sim)
+)
+#+END_SRC
+
+#+RESULTS:
+:   bruger   system forløbet 
+:     7.77     0.13     7.98
+
+After back-transformation we obtain the following estimates:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+e.lmm$par.original
+#+END_SRC
+
+#+RESULTS:
+:        beta         psi      tau_uu      tau_vv      tau_uv      sigma2 
+: 0.990207943 1.955411098 0.010533262 0.039523225 0.009221263 0.005146925
+
+** Estimating the random effects
+
+Knowing the model parameters and a vector of outcomes for a specific
+subject, we can evaluate the subject-specific random effect as the
+expected value of the random effect given a set of subject-specific observations (\(\boldsymbol{Y}_i=(Y_{i1},\ldots,Y_{iT})\)).
+#+BEGIN_EXPORT latex
+\begin{align*}
+\Esp[v_i | \boldsymbol{Y}_i] &=  \Omega_{v,\boldsymbol{Y}} \Omega^{-1}_{\boldsymbol{Y},\boldsymbol{Y}}(\boldsymbol{Y}_i - \mu_{\boldsymbol{Y}}) \\
+\Esp[u_i | \boldsymbol{Y}_i] &=  \Omega_{u,\boldsymbol{Y}} \Omega^{-1}_{\boldsymbol{Y},\boldsymbol{Y}}(\boldsymbol{Y}_i - \mu_{\boldsymbol{Y}})
+\end{align*}
+#+END_EXPORT
+
+\noindent We therefore need the joint distribution of \((Y,v)\) and  \((Y,u)\). \newline
+For a pair \((t,t^{\prime}) \in \{1,\ldots,T\}^2\) with \(t \leq t^{\prime}\):
+#+BEGIN_EXPORT latex
+\begin{align*}
+\mu_{Y_t} = \Esp[Y_{i,t}] =& \beta t - \beta \Esp\left[(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right]  - \Esp\left[u_i(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+ =& \beta t - \beta (t-\psi)\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) - \beta \sqrt{\tau_{vv}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) + \tau_{uv}\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) \\
+ =& \beta t - \left(\beta (t-\psi) - \tau_{uv} \right)\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) - \beta \sqrt{\tau_{vv}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) 
+\end{align*}
+#+END_EXPORT
+
+Based on this formula we can display the fitted mean:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+library(ggplot2)
+
+ggFit <- ggplot()
+ggFit <- ggFit + geom_line(data = df.sim,
+                           mapping = aes(x = X, y = Y, group = id))
+ggFit <- ggFit + geom_line(data = data.frame(x = e.lmm$moments$time, y = e.lmm$moments$mu),
+                           mapping = aes(x = x, y = y), color = "red", linewidth = 2)
+ggFit
+#+END_SRC
+
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+ggsave(ggFit, filename = file.path("figures","gg-meanFitTraj-mixed.pdf"), width = 8, height = 4)
+#+END_SRC
+
+#+ATTR_LaTeX: :width 1\textwidth :options trim={0 0 0 0},clip :placement [!h]
+[[./figures/gg-meanFitTraj-mixed.pdf]]
+
+
+#+RESULTS:
+
+
+
+#+BEGIN_EXPORT latex
+\begin{align*}
+\omega_{Y_t,Y_{t^{\prime}}} =& \Cov\left((\beta+u_i)(t-\psi-v_i)\Ind[t-\psi-v_i>0], (\beta+u_i)(t^{\prime}-\psi-v_i)\Ind[t^{\prime}-\psi-v_i>0] \right) + \Ind[t=t^{\prime}] \sigma^2 \\
+=& \Esp\left[(\beta+u_i)^2(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0,t^{\prime}-\psi-v_i>0] \right] \\
+ & - \Esp\left[(\beta+u_i)(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right]\Esp\left[(\beta+u_i)(t^{\prime}-\psi-v_i)\Ind[t^{\prime}-\psi-v_i>0] \right] + \Ind[t=t^{\prime}] \sigma^2
+\end{align*}
+#+END_EXPORT
+where
+#+BEGIN_EXPORT latex
+\begin{align*}
+&\Esp\left[(\beta+u_i)(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] = \left(\beta (t-\psi) - \tau_{uv} \right)\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) +\beta \sqrt{\tau_{vv}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)  \\
+&\Esp\left[(\beta+u_i)^2(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0,t^{\prime}-\psi-v_i>0]\right] = \ldots
+\end{align*}
+#+END_EXPORT
+
+
+#+BEGIN_EXPORT latex
+\begin{align*}
+\omega_{v_i,Y_{t}} =& \Cov\left(v_i,-\beta (t-\psi-v_i)\Ind[t-\psi-v_i>0]  - u_i(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right) \\
+=& - \beta \Esp\left[v_i (t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] - \Esp\left[v_i u_i(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+=& \beta \tau_{vv} \Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) - \tau_{uv} \left((t-\psi)\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) + 2\sqrt{\tau_{vv}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) \right) \\
+=& - \left((t-\psi)\tau_{uv} - \beta \tau_{vv}\right) \Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) - 2\tau_{uv}\sqrt{\tau_{vv}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)
+\end{align*}
+#+END_EXPORT
+
+
+#+RESULTS:
+
+
+\clearpage
+
+\appendix
+
+* Mathematical relationship
+
+We denote by
+#+BEGIN_EXPORT latex
+\begin{align*}
+\phi(x)=\frac{1}{\sqrt{2\pi}}e^{-x^2/2} \qquad  \Phi(x)= \int_{-\infty}^x \phi(t) dt
+\end{align*}
+#+END_EXPORT
+the density and the corresponding cumulative distribution function of
+a standard normal distribution. We note that \(\phi(x)=\phi(-x)\) and
+\(1-\Phi(x)=\Phi(-x)\)
+
+\bigskip
+
+\(\Phi_{\mu,\sigma^2}(x)= \Phi(\frac{x-\mu}{\sigma})\)
+denotes the Cumulative Distribution Function (CDF) of a normal
+distribution with mean \(\mu\) and variance \(\sigma^2\).
+
+** Integration Gaussian density
+:PROPERTIES:
+:CUSTOM_ID: SM:Integration_GaussianD
+:END:
+
 #+BEGIN_EXPORT latex
 \begin{align*}
 \int_{a}^{b} \exp\left( - \frac{1}{2}(A v_i^2 + 2 B v_i) \right) dv_i 
@@ -398,201 +660,475 @@ Using that:
 &= \sqrt{\frac{2 \pi}{A}}\exp\left(\frac{B^2}{2 A}\right) \left(\Phi\left(\frac{bA+B}{\sqrt{A}}\right) - \Phi\left(\frac{aA+B}{\sqrt{A}}\right) \right)
 \end{align*}
 #+END_EXPORT
-where \(\Phi_{\mu,\sigma^2}(\bullet)= \Phi(\frac{\bullet-\mu}{\sigma})\) denotes
-the Cumulative Distribution Function (CDF) of a normal distribution
-with mean \(\mu\) and variance \(\sigma^2\). For the first term, using
-\(a=t-\psi\), \(b=+\infty\), \(A=w_{v,v}\), and \(B = u_i w_{u,v}\),
-we obtain:
+
+
+** Integration Gaussian density and CDF
+:PROPERTIES:
+:CUSTOM_ID: SM:Integration_GaussianDCDF
+:END:
+
+
+Introduce:
+#+BEGIN_EXPORT latex
+\begin{align*}
+I(F) = \int_{-\infty}^{\infty} e^{-D(u-E)^2}\, \Phi(F+Gu)\,du
+\end{align*}
+#+END_EXPORT
+
+\noindent Differentiating with respect to \(F\),
+#+BEGIN_EXPORT latex
+\begin{align*}
+I^{\prime}(F) = \int_{-\infty}^{\infty} e^{-D(u-E)^2} \phi(F+Gu)\,du
+\end{align*}
+#+END_EXPORT
+
+\noindent Hence
+#+BEGIN_EXPORT latex
+\begin{align*}
+I^{\prime}(F) = \frac{1}{\sqrt{2\pi}} \int_{-\infty}^{\infty} \exp\!\left(-D(u-E)^2-\frac{(F+Gu)^2}{2} \right)\,du
+\end{align*}
+#+END_EXPORT
+
+\noindent Expanding the exponent gives
+#+BEGIN_EXPORT latex
+\begin{align*}
+-D(u-E)^2-\frac{(F+Gu)^2}{2} &= -\Bigl(D+\frac{G^2}{2}\Bigr)u^2 +(2DE-GF)u -\Bigl(DE^2+\frac{F^2}{2}\Bigr) \\
+&= - A u^2 + Bu + C
+\end{align*}
+#+END_EXPORT
+
+\noindent Using the Gaussian integral
+#+BEGIN_EXPORT latex
+\begin{align*}
+\int_{-\infty}^{\infty} e^{-Au^2+Bu}\,du = \int_{-\infty}^{\infty} e^{-\frac{(u^2-B/(2A))^2}{2 A^{-1}/2}+\frac{B^2/(4A^2)}{A^{-1}}}\,du = \sqrt{2 \pi A^{-1}/2} \,e^{B^2/(4A)}
+ = \sqrt{\frac{\pi}{A}} \,e^{B^2/(4A)}
+\end{align*}
+#+END_EXPORT
+
+\noindent we obtain
+#+BEGIN_EXPORT latex
+\begin{align*}
+I^{\prime}(F) &= \frac{1}{\sqrt{2\pi}} \sqrt{\frac{\pi}{D+G^2/2}} \exp\!\left(\frac{(2DE-GF)^2}{4D+2G^2}- DE^2 - \frac{F^2}{2}\right) \\
+&= \ldots \\
+&=  \sqrt{\frac{1}{2D+G^2}} \exp\!\left( -\frac{D(F+GE)^2}{2D+G^2} \right) = \sqrt{\frac{1}{2D+G^2}} \exp\!\left( -\frac{1}{2}\left(\frac{(F+GE)}{\sqrt{1+G^2/(2D)}}\right)^2 \right)
+\end{align*}
+#+END_EXPORT
+Now define \(J(F) = \sqrt{\frac{\pi}{D}}\, \Phi\!\left( \frac{F+GE}
+{\sqrt{1+\frac{G^2}{2D}}} \right) \) whose derivative equals \(J'(F) =
+\sqrt{\frac{\pi}{D}}\, \phi\!\left( \frac{F+GE}
+{\sqrt{1+\frac{G^2}{2D}}} \right) \frac{1}{\sqrt{1+\frac{G^2}{2D}}}\).
+
+\noindent Substituting the expression for \(\phi\):
+#+BEGIN_EXPORT latex
+\begin{align*}
+J'(F) &= \sqrt{\frac{\pi}{D}} \frac{1}{\sqrt{2\pi}} \frac{1} {\sqrt{1+\frac{G^2}{2D}}} \exp\!\left( -\frac{(F+GE)^2} {2\left(1+\frac{G^2}{2D}\right)} \right) \\
+      &= \frac{1}{\sqrt{2D+G^2}} \exp\!\left( -\frac{D(F+GE)^2}{2D+G^2} \right) = I'(F)
+\end{align*}
+#+END_EXPORT
+
+\noindent Therefore \(I(F)-J(F)\) is constant. Since
+#+BEGIN_EXPORT latex
+\begin{align*}
+\lim_{F\to-\infty} I(F)=0, \qquad \lim_{F\to-\infty} J(F)=0
+\end{align*}
+#+END_EXPORT
+the constant equals zero, and thus \(I(F)=J(F)\). Hence:
+#+BEGIN_EXPORT latex
+\begin{align*}
+\boxed{ 
+\int_{-\infty}^{\infty} e^{-D(u-E)^2}\Phi(F+Gu)\,du = \sqrt{\frac{\pi}{D}}\, \Phi\!\left(
+\frac{F+GE} {\sqrt{1+\frac{G^2}{2D}}} \right)
+}
+\end{align*}
+#+END_EXPORT
+
+** Expectations with Gaussian variables
+
+*** E1 :ignore:
+#+BEGIN_EXPORT latex
+\begin{align*}
+\Esp\left[\Ind[v_i < t-\psi]\right] &= \int_{-\infty}^{t-\psi} \frac{1}{\sqrt{2\pi \tau_{v,v}}} \exp\left(-\frac{v_i^2}{2\tau_{v,v}}\right)dv_i  = \Phi_{0,\tau_{v,v}}(t-\psi) = \Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) 
+\end{align*}
+#+END_EXPORT
+
+#+BEGIN_EXPORT latex
+\begin{align*}
+\Esp\left[v_i\Ind[v_i < t-\psi]\right] &= \int_{-\infty}^{t-\psi} \frac{v_i}{\sqrt{2\pi \tau_{v,v}}} \exp\left(-\frac{v_i^2}{2\tau_{v,v}}\right)dv_i \\
+&= -\frac{\sqrt{\tau_{v,v}}}{\sqrt{2\pi}}\left[\exp\left(-\frac{v_i^2}{2\tau_{v,v}}\right) \right]_{-\infty}^{t-\psi}
+= -\frac{\exp\left(-\frac{(t-\psi)^2}{2\tau_{v,v}}\right) \sqrt{\tau_{v,v}}}{\sqrt{2\pi}}=-\sqrt{\tau_{v,v}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)
+\end{align*}
+#+END_EXPORT
+
+#+LaTeX: \fbox{
+So \(\Esp\left[(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right]=(t-\psi)\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) +\sqrt{\tau_{vv}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) \)
+#+LaTeX: }
+
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+psi <- 2
+tau <- 1/2
+v <- rnorm(1e6, sd = sqrt(tau))
+time <- seq(0,4,by=1/3)
+time.std <- (time-psi)/sqrt(tau)
+
+rbind(sapply(time, function(t){mean((t-psi-v)*(t-psi-v>0))}),
+      (time-psi)*pnorm(time.std) + sqrt(tau)*dnorm(time.std))
+#+END_SRC
+
+#+RESULTS:
+: [,1]        [,2]        [,3]       [,4]       [,5]      [,6]      [,7]      [,8]      [,9]    [,10]    [,11]    [,12]    [,13]
+: [1,] 0.0004967056 0.002203650 0.008133911 0.02514567 0.06569493 0.1464079 0.2823418 0.4798486 0.7326911 1.025523 1.341804 1.669151 2.000782
+: [2,] 0.0004890114 0.002187902 0.008113483 0.02512727 0.06561412 0.1462042 0.2820948 0.4795375 0.7322808 1.025127 1.341447 1.668855 2.000489
+
+\bigskip
+
+*** E2                                                             :ignore:
+
+#+BEGIN_EXPORT latex
+\begin{align*}
+\mathbb E\!\left[v_i^2\,\Ind[t-\psi-v_i>0]\right] &= \int_{-\infty}^{t-\psi} v_i^2 \frac{1}{\sqrt{\tau_{vv}}} \phi\!\left(\frac{v_i}{\tau_{vv}}\right) \,dv_i
+\end{align*}
+#+END_EXPORT
+
+Using the change of variable \(v_i=\sqrt{\tau_{vv}} u\),
+#+BEGIN_EXPORT latex
+\begin{align*}
+\mathbb E\!\left[v_i^2\,\Ind[t-\psi-v_i>0]\right] &= \tau_{vv} \int_{-\infty}^{\frac{t-\psi}{\sqrt{\tau_{vv}}}} u^2 \phi(u)\,du.
+\end{align*}
+#+END_EXPORT
+
+Integration-by-parts shows that (\(\phi'(u)=-t\phi(u)\) so \(u^2\phi(u)=-u\phi'(u)\)):
+#+BEGIN_EXPORT latex
+\begin{align*}
+\int_{-\infty}^{z}u^2\phi(u)\,du = \Phi(z)-z\phi(z)
+\end{align*}
+#+END_EXPORT
+
+#+LaTeX: \fbox{
+So \(\mathbb E\!\left[ v_i^2\,\Ind[t-\psi-v_i>0] \right] = \tau_{vv} \left[ \Phi\!\left(
+\frac{t-\psi}{\sqrt{\tau_{vv}}} \right) -
+\frac{t-\psi}{\sqrt{\tau_{vv}}} \phi\!\left(
+\frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right] \)
+#+LaTeX: }
+
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+psi <- 2
+tau <- 1/2
+v <- rnorm(1e6, sd = sqrt(tau))
+time <- seq(0,4,by=1/3)
+time.std <- (time-psi)/sqrt(tau)
+
+rbind(sapply(time, function(t){mean(v^2*(t-psi-v>0))}),
+      tau*(pnorm(time.std) - time.std*dnorm(time.std)))
+#+END_SRC
+
+#+RESULTS:
+: [,1]       [,2]       [,3]      [,4]      [,5]      [,6]      [,7]      [,8]      [,9]     [,10]     [,11]     [,12]     [,13]
+: [1,] 0.01122118 0.03377326 0.07806826 0.1429750 0.2069066 0.2432528 0.2497875 0.2562790 0.2928770 0.3567179 0.4210896 0.4656176 0.4877859
+: [2,] 0.01150293 0.03383832 0.07840698 0.1431017 0.2070271 0.2434811 0.2500000 0.2565189 0.2929729 0.3568983 0.4215930 0.4661617 0.4884971
+
+#+BEGIN_EXPORT latex
+\begin{align*}
+\Esp\left[u_i(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right]&=\Esp\left[\Esp\left[u_i|v_i\right](t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+&=\Esp\left[\frac{\tau_{uv}}{\tau_vv}v_i(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+&=\frac{\tau_{uv}}{\tau_vv}(t-\psi)\Esp\left[v_i\Ind[t-\psi-v_i>0]\right] - \frac{\tau_{uv}}{\tau_{vv}}\Esp\left[v^2_i\Ind[t-\psi-v_i>0]\right] \\
+&=-\frac{\tau_{uv}}{\tau_{vv}}(t-\psi) \sqrt{\tau_{vv}}\phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) - \tau_{uv}\left(\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)- \frac{t-\psi}{\sqrt{\tau_{vv}}}\phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)\right)
+\end{align*}
+#+END_EXPORT
+
+#+LaTeX: \fbox{
+So \(\Esp\left[u_i(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right]=-\tau_{uv}\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) \) 
+#+LaTeX: }
+\newline which also means that \(\Esp\left[v_i(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right]=-\tau_{vv}\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) \).
+
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+library(mvtnorm)
+psi <- 2
+Mtau <- matrix(c(0.05,0.1,0.1,1/2),2,2)
+uv <- rmvnorm(1e5, mean = rep(0,2), sigma = Mtau)
+time <- seq(0,4,by=1/3)
+time.std <- (time-psi)/sqrt(tau)
+
+rbind(sapply(time, function(t){mean(uv[,1]*(t-psi-uv[,2])*(t-psi-uv[,2]>0))}),
+      -Mtau[1,2]*pnorm(time.std))
+
+rbind(sapply(time, function(t){mean(uv[,2]*(t-psi-uv[,2])*(t-psi-uv[,2]>0))}),
+      -Mtau[2,2]*pnorm(time.std))
+#+END_SRC
+
+#+RESULTS:
+: [,1]          [,2]         [,3]         [,4]        [,5]        [,6]        [,7]        [,8]        [,9]       [,10]       [,11]       [,12]
+: [1,] -0.0002434341 -0.0009279840 -0.002946882 -0.007831604 -0.01727173 -0.03179868 -0.04983481 -0.06779684 -0.08224066 -0.09156838 -0.09641948 -0.09827036
+: [2,] -0.0002338867 -0.0009211063 -0.002967322 -0.007864960 -0.01728893 -0.03186759 -0.05000000 -0.06813241 -0.08271107 -0.09213504 -0.09703268 -0.09907889
+:            [,13]
+: [1,] -0.09873261
+: [2,] -0.09976611
+: [,1]         [,2]        [,3]        [,4]        [,5]       [,6]       [,7]       [,8]       [,9]      [,10]      [,11]      [,12]      [,13]
+: [1,] -0.001177755 -0.004623840 -0.01479594 -0.03921538 -0.08631055 -0.1590154 -0.2494709 -0.3399338 -0.4126758 -0.4597152 -0.4843831 -0.4943258 -0.4973048
+: [2,] -0.001169434 -0.004605531 -0.01483661 -0.03932480 -0.08644465 -0.1593380 -0.2500000 -0.3406620 -0.4135554 -0.4606752 -0.4851634 -0.4953945 -0.4988306
+
+
+*** E3                                                             :ignore:
+
+#+BEGIN_EXPORT latex
+\begin{align*}
+\mathbb E\!\left[v_i^3\,\Ind[t-\psi-v_i>0]\right] &= \int_{-\infty}^{t-\psi} v_i^3 \frac{1}{\sqrt{\tau_{vv}}} \phi\!\left(\frac{v_i}{\tau_{vv}}\right) \,dv_i
+\end{align*}
+#+END_EXPORT
+
+Using the change of variable \(v_i=\sqrt{\tau_{vv}} u\),
+#+BEGIN_EXPORT latex
+\begin{align*}
+\mathbb E\!\left[v_i^3\,\Ind[t-\psi-v_i>0]\right] &= \tau^{3/2}_{vv} \int_{-\infty}^{\frac{t-\psi}{\sqrt{\tau_{vv}}}} u^3 \phi(u)\,du.
+\end{align*}
+#+END_EXPORT
+Since \(\phi'(x)=-x\phi(x)\) and by integration by part:
+#+BEGIN_EXPORT latex
+\begin{align*}
+\mathbb E\!\left[v_i^3\,\Ind[t-\psi-v_i>0]\right] &= \tau^{3/2}_{vv} \left( \left[- u^2 \phi(u)\right]_{-\infty}^{\frac{t-\psi}{\sqrt{\tau_{vv}}}} - \int_{-\infty}^{\frac{t-\psi}{\sqrt{\tau_{vv}}}}  - 2 u \phi(u)\,du \right)
+&= -\tau^{3/2}_{vv} \left(\frac{(t-\psi)^2}{\tau_{vv}} + 2 \right) \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)
+\end{align*}
+#+END_EXPORT
+
+
+#+BEGIN_EXPORT latex
+\begin{align*}
+& \Esp\left[u_i v_i (t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] = \Esp\left[\Esp[u_i|v_i] v_i (t-\psi-v_i)\Ind[t-\psi-v_i>0]\right]
+= \frac{\tau_{uv}}{\tau_{vv}}\Esp\left[ v^2_i (t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+=& \frac{\tau_{uv}(t-\psi)}{\tau_{vv}} \Esp\left[ v^2_i \Ind[t-\psi-v_i>0]\right] - \frac{\tau_{uv}}{\tau_{vv}} \Esp\left[ v^3_i \Ind[t-\psi-v_i>0]\right]\\
+=& \tau_{uv}(t-\psi) \left(\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}} \right) + \frac{t-\psi}{\sqrt{\tau_{vv}}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) \right) - \sqrt{\tau_{vv}}\tau_{uv} \left(\frac{(t-\psi)^2}{\tau_{vv}} + 2 \right) \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) 
+\end{align*}
+#+END_EXPORT
+
+#+LaTeX: \fbox{
+So \(\Esp\left[u_i v_i (t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] = \tau_{uv}\left((t-\psi)\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) + 2\sqrt{\tau_{vv}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) \right)  \)
+#+LaTeX: }
+
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+library(mvtnorm)
+psi <- 2
+Mtau <- matrix(c(0.05,0.1,0.1,1/2),2,2)
+uv <- rmvnorm(1e5, mean = rep(0,2), sigma = Mtau)
+time <- seq(0,4,by=1/3)
+time.std <- (time-psi)/sqrt(tau)
+
+rbind(sapply(time, function(t){mean(uv[,1]*uv[,2]*(t-psi-uv[,2])*(t-psi-uv[,2]>0))}),
+      Mtau[1,2]*((time-psi)*pnorm(time.std)+2*sqrt(Mtau[2,2])*dnorm(time.std)))
+#+END_SRC
+
+#+RESULTS:
+: [,1]        [,2]        [,3]       [,4]       [,5]       [,6]       [,7]       [,8]       [,9]     [,10]     [,11]     [,12]     [,13]
+: [1,] 0.0006049614 0.002009650 0.005626991 0.01292986 0.02470970 0.03992886 0.05650835 0.07331013 0.09147685 0.1130717 0.1391318 0.1689880 0.2010765
+: [2,] 0.0005655758 0.001972758 0.005579126 0.01289041 0.02464878 0.03986337 0.05641896 0.07319670 0.09131544 0.1128904 0.1389125 0.1686394 0.2005656
+
+\bigskip
+
+*** E4 :ignore: 
+ 
+Integrating by parts and using the previous results one can show that:
+#+BEGIN_EXPORT latex
+\begin{align*}
+\Esp\left[ v_i^4\,\mathbf 1(t-\psi-v_i>0) \right] = \tau_{vv}^2 \left[ 3\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \left\{ \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)^3 + 3 \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right\} \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right]
+\end{align*}
+#+END_EXPORT
+
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+psi <- 2
+tau <- 1/2
+v <- rnorm(1e6, sd = sqrt(tau))
+time <- seq(0,4,by=1/3)
+time.std <- (time-psi)/sqrt(tau)
+
+rbind(sapply(time, function(t){mean(v^4*(t-psi-v>0))}),
+      tau^2*(3*pnorm(time.std) - (time.std^3+3*time.std)*dnorm(time.std)))
+#+END_SRC
+
+#+RESULTS:
+: [,1]      [,2]      [,3]      [,4]      [,5]      [,6]      [,7]      [,8]      [,9]     [,10]     [,11]     [,12]     [,13]
+: [1,] 0.05769082 0.1317719 0.2305300 0.3180695 0.3638731 0.3743679 0.3747965 0.3752222 0.3856866 0.4313883 0.5186339 0.6177665 0.6912409
+: [2,] 0.05858836 0.1319597 0.2306245 0.3184294 0.3641328 0.3745710 0.3750000 0.3754290 0.3858672 0.4315706 0.5193755 0.6180403 0.6914116
+
+** Covariance with Gaussian variables
+
+*** Preliminary result                                             :ignore:
+
+From standard results on the bivariate gaussian distribution
+#+BEGIN_EXPORT latex
+\begin{align*}
+\tau_{uu}\left(1-\frac{\tau^2_{uv}}{\tau_{uu}\tau_{vv}}\right)=\tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}} \\
+\end{align*}
+#+END_EXPORT
+Since
+#+BEGIN_EXPORT latex
+\begin{align*}
+\Esp[u_i^2|v_i] &= Var[u_i|v_i] + \Esp[u_i|v_i]^2 \\
+&= \tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}} + \frac{\tau^2_{uv}}{\tau^2_{vv}} v_i \\
+\end{align*}
+#+END_EXPORT
+
+*** Cov1                                                           :ignore:
+
+Using that \(\Ind[t-\psi-v_i>0,t^{\prime}-\psi-v_i>0]=\Ind[\min(t,t^{\prime})-\psi-v_i>0]=\Ind[t-\psi-v_i>0]\) when \(t\leq t^{\prime}\):
+#+BEGIN_EXPORT latex
+\begin{align*}
+&\Esp\left[(\beta+u_i)^2(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0,t^{\prime}-\psi-v_i>0]\right] \\
+=&\beta^2\Esp\left[(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+&+  2\beta\Esp\left[u_i(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+&+  \Esp\left[u_i^2(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+=&\left(\beta^2+ \tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}}\right)\Esp\left[(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+&+  2\beta\frac{\tau_{uv}}{\tau_{vv}}\Esp\left[v_i(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+&+  \frac{\tau^2_{uv}}{\tau^2_{vv}} \Esp\left[v_i^2(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+\end{align*}
+#+END_EXPORT
+
+Considering the first term:
+#+BEGIN_EXPORT latex
+\begin{align*}
+&\Esp\left[(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+=& (t-\psi)(t^{\prime}-\psi)\Esp\left[\Ind[t-\psi-v_i>0]\right] - \left(t+t^{\prime}-2\psi\right)\Esp\left[v_i\Ind[t-\psi-v_i>0]\right] + \Esp\left[v^2_i\Ind[t-\psi-v_i>0]\right] \\
+=& (t-\psi)(t^{\prime}-\psi)\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) + \left(t+t^{\prime}-2\psi\right)\sqrt{\tau_{v,v}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) + \tau_{vv} \left[ \Phi\!\left(
+\frac{t-\psi}{\sqrt{\tau_{vv}}} \right) -
+\frac{t-\psi}{\sqrt{\tau_{vv}}} \phi\!\left(
+\frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right] \\
+=& \left((t-\psi)(t^{\prime}-\psi)+\tau_{vv}\right)\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)
++ \left(t^{\prime}-\psi\right)\sqrt{\tau_{v,v}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)
+\end{align*}
+#+END_EXPORT
+
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+psi <- 2
+tau <- 1/2
+v <- rnorm(1e6, sd = sqrt(tau))
+time <- seq(0,4,by=1/3)
+time2 <- time[3]
+time.std <- (time-psi)/sqrt(tau)
+
+rbind(sapply(time, function(t){mean((t-psi-v)*(time2-psi-v)*(t-psi-v>0))}),
+      ((time-psi)*(time2-psi)+tau)*pnorm(time.std)+(time2-psi)*sqrt(tau)*dnorm(time.std))
+#+END_SRC
+
+#+RESULTS:
+: [,1]        [,2]        [,3]        [,4]         [,5]        [,6]       [,7]       [,8]       [,9]      [,10]     [,11]     [,12]     [,13]
+: [1,] 0.0004782824 0.001637106 0.003962569 0.005767722 -0.001049556 -0.03564786 -0.1263717 -0.2994511 -0.5638319 -0.9071095 -1.304223 -1.730213 -2.168538
+: [2,] 0.0005174186 0.001688328 0.004018632 0.005821774 -0.001040846 -0.03560096 -0.1261264 -0.2987213 -0.5628190 -0.9061612 -1.303432 -1.729745 -2.168488
+
+Then the second term:
+#+BEGIN_EXPORT latex
+\begin{align*}
+&\Esp\left[v_i(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+=&  (t-\psi)(t^{\prime}-\psi)\Esp\left[v_i\Ind[t-\psi-v_i>0]\right] - \left(t+t^{\prime}-2\psi\right)\Esp\left[v^2_i\Ind[t-\psi-v_i>0]\right] + \Esp\left[v^3_i\Ind[t-\psi-v_i>0]\right] \\
+=&  -(t-\psi)(t^{\prime}-\psi)\sqrt{\tau_{v,v}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) - \left(t+t^{\prime}-2\psi\right) \tau_{vv} \left[ \Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \frac{t-\psi}{\sqrt{\tau_{vv}}} \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right] \\
+ & -\tau^{3/2}_{vv} \left(\frac{(t-\psi)^2}{\tau_{vv}} + 2 \right) \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) \\
+=& - \left(t+t^{\prime}-2\psi\right) \tau_{vv} \Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) -2\tau^{3/2}_{vv}  \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)
+\end{align*}
+#+END_EXPORT
+
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+psi <- 2
+tau <- 1/2
+v <- rnorm(1e6, sd = sqrt(tau))
+time <- seq(0,4,by=1/3)
+time2 <- time[3]
+time.std <- (time-psi)/sqrt(tau)
+
+rbind(sapply(time, function(t){mean(v*(t-psi-v)*(time2-psi-v)*(t-psi-v>0))}),
+      -(time-psi+time2-psi)*tau*pnorm(time.std)-2*tau^(3/2)*dnorm(time.std))
+#+END_SRC
+
+#+RESULTS:
+: [,1]        [,2]         [,3]        [,4]         [,5]       [,6]       [,7]       [,8]       [,9]      [,10]       [,11]      [,12]      [,13]
+: [1,] -0.001342247 -0.00381491 -0.008194994 -0.01208484 -0.008047207 0.01299301 0.05101189 0.08789408 0.09421087 0.04867819 -0.04923097 -0.1843329 -0.3396169
+: [2,] -0.001268634 -0.00372308 -0.008113483 -0.01201900 -0.007984355 0.01313378 0.05123854 0.08823252 0.09482992 0.04978153 -0.04767778 -0.1826712 -0.3377205
+
+Then the third term:
 #+LaTeX: \begin{adjustwidth}{-4em}{-4em}
 #+BEGIN_EXPORT latex
 \begin{align*}
-\Likelihood_{1,i,t}(\Theta) =&
-\sqrt{\frac{2\pi}{w_{v,v}}} \int_{-\infty}^{+\infty} \exp\left(-\frac{(Y_i - \beta t - u_i t)^2}{2\sigma^2} - \frac{u_i^2 (w_{u,u} -  \frac{w^2_{u,v}}{w_{v,v}})}{2} \right)
-                                             \left(1 - \Phi\left(\frac{w_{v,v} (t-\psi) + u_i w_{u,v}}{\sqrt{w_{v,v}}}\right)\right)du_i
+&\Esp\left[v^2_i(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+=&  (t-\psi)(t^{\prime}-\psi)\Esp\left[v^2_i\Ind[t-\psi-v_i>0]\right] - \left(t+t^{\prime}-2\psi\right)\Esp\left[v^3_i\Ind[t-\psi-v_i>0]\right] + \Esp\left[v^4_i\Ind[t-\psi-v_i>0]\right] \\
+=&  (t-\psi)(t^{\prime}-\psi)\tau_{vv} \left[ \Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \frac{t-\psi}{\sqrt{\tau_{vv}}} \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right]
++ \left(t+t^{\prime}-2\psi\right) \tau^{3/2}_{vv} \left(\frac{(t-\psi)^2}{\tau_{vv}} + 2 \right) \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) \\
+& + \tau_{vv}^2 \left[ 3\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \left\{ \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)^3 + 3 \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right\} \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right] \\
+&= \Bigl( \tau_{vv}(t-\psi)(t'-\psi) +3\tau_{vv}^2 \Bigr) \Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)
++ \tau^2_{vv} \Bigl(2 \frac{t'-\psi}{\sqrt{\tau_{vv}}} - \frac{t-\psi}{\sqrt{\tau_{vv}}} \Bigr) \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right).
 \end{align*}
 #+END_EXPORT
 #+LaTeX: \end{adjustwidth}
-which can be evaluated using numerical intergration
-(e.g. =stats::integrate= and =stats::pnorm= - see function next
-page). A similar approach can be used to evaluate the second term.
-#+LaTeX: \begin{adjustwidth}{-7em}{-7em}
-#+BEGIN_EXPORT latex
-\begin{align*}
-&\Likelihood_{2,i,t}(\Theta) = \int_{u_i=-\infty}^{+\infty}\int_{v_i=-\infty}^{t-\psi} \exp\left(-\frac{(Y_i - \psi (\beta + u_i) - v_i (\beta + u_i))^2}{2\sigma^2} - \frac{u_i^2 w_{u,u}+2u_i v_i w_{u,v}+v_i^2 w_{v,v}}{2}\right) dv_i du_i \\
-=& \int_{u_i=-\infty}^{+\infty}\int_{v_i=-\infty}^{t-\psi} \exp\left(-\frac{(Y_i - \psi (\beta + u_i))^2 + v^2_i (\beta + u_i)^2 - 2 v_i (\beta + u_i) (Y_i - \psi (\beta + u_i))}{2\sigma^2} - \frac{u_i^2 w_{u,u}+2u_i v_i w_{u,v}+v_i^2 w_{v,v}}{2}\right) dv_i du_i
-\end{align*}
-#+END_EXPORT
-#+LaTeX: \end{adjustwidth}
-Using \(a=-\infty\), \(b=t-\psi\), \(A=w_{v,v}+\frac{(\beta+u_i)^2}{\sigma^2}\), and
-\(B = u_i w_{u,v} - h(u_i)\) where
-\(h(u_i)=\frac{(\beta+u_i)(Y_i-\psi(\beta+u_i))}{\sigma^2}\), we obtain for \(\Likelihood_{2,i,t}(\Theta)\):
 
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+psi <- 2
+tau <- 1/2
+v <- rnorm(1e6, sd = sqrt(tau))
+time <- seq(0,4,by=1/3)
+time2 <- time[3]
+time.std <- (time-psi)/sqrt(tau)
+
+term1 <- (time-psi)*(time2-psi)*tau*(pnorm(time.std)-time.std*dnorm(time.std))
+term2 <- (time-psi+time2-psi)*tau^(3/2)*(time.std^2+2)*dnorm(time.std)
+term3 <- tau^2*(3*pnorm(time.std) - (time.std^3+3*time.std)*dnorm(time.std))
+
+termA <- tau*(time-psi)*(time2-psi) + 3*tau^2
+## termB <- -(time-psi)*(time2-psi)*tau*time.std + (time-psi+time2-psi)*tau^(3/2)*(time.std^2+2) - tau^2*(time.std^3+3*time.std)
+## termB <- tau^2*time.std^3 + 2*(time-psi+time2-psi)*tau^(3/2) - tau^2*(time.std^3+3*time.std)
+termB <- 2*(time-psi+time2-psi)*tau^(3/2) - tau^2*3*time.std
+
+
+rbind(sapply(time, function(t){mean(v^2*(t-psi-v)*(time2-psi-v)*(t-psi-v>0))}),
+      term1+term2+term3,
+      ## termA*pnorm(time.std) + termB*dnorm(time.std),
+      ## (tau*(time-psi)*(time2-psi) + 3*tau^2)*pnorm(time.std)+(2*(time-psi+time2-psi)*tau^(3/2) - tau^2*3*time.std)*dnorm(time.std)
+      (tau*(time-psi)*(time2-psi) + 3*tau^2)*pnorm(time.std)+tau^2*(2*(time2-psi)/sqrt(tau) - time.std)*dnorm(time.std)
+      )
+
+
+#+END_SRC
+
+#+RESULTS:
+: [,1]        [,2]       [,3]       [,4]       [,5]       [,6]         [,7]        [,8]        [,9]      [,10]      [,11]      [,12]      [,13]
+: [1,] 0.003227700 0.008453001 0.01694163 0.02505787 0.02580745 0.01557823 -0.000802876 -0.01866216 -0.04827783 -0.1130095 -0.2296415 -0.3954044 -0.5937250
+: [2,] 0.003150392 0.008372974 0.01684593 0.02493954 0.02563301 0.01532274 -0.001126389 -0.01905657 -0.04872781 -0.1134784 -0.2301232 -0.3957875 -0.5940247
+: [3,] 0.003150392 0.008372974 0.01684593 0.02493954 0.02563301 0.01532274 -0.001126389 -0.01905657 -0.04872781 -0.1134784 -0.2301232 -0.3957875 -0.5940247
+
+All in all:
 #+LaTeX: \begin{adjustwidth}{-7em}{-7em}
 #+BEGIN_EXPORT latex
 \begin{align*}
-\sqrt{2\pi} \int_{-\infty}^{+\infty} \exp\left(-\frac{(Y_i - \psi (\beta + u_i))^2}{2\sigma^2} - \frac{u_i^2 w_{u,u} -  \frac{(u_i w_{u,v}-h(u_i))^2}{w_{v,v}+\sigma^{-2}(\beta+u_i)^2}}{2} \right)
-                                             \frac{\Phi\left( \frac{(w_{v,v}+\sigma^{-2}(\beta+u_i)^2) (t-\psi) + u_i w_{u,v} - h(u_i)}{\sqrt{w_{v,v}+\sigma^{-2}(\beta+u_i)^2}}\right)}{\sqrt{w_{v,v}+\sigma^{-2}(\beta+u_i)^2}} du_i
+&\Esp\left[(\beta+u_i)^2(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0,t^{\prime}-\psi-v_i>0]\right] \\
+=& \Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \left(\beta^2+ \tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}}\right) \left((t-\psi)(t^{\prime}-\psi)+\tau_{vv}\right)
+                                                               - 2\beta\frac{\tau_{uv}}{\tau_{vv}} \left(t+t^{\prime}-2\psi\right) \tau_{vv}
+                                                               + \frac{\tau^2_{uv}}{\tau^2_{vv}}  \Bigl( \tau_{vv}(t-\psi)(t'-\psi) +3\tau_{vv}^2 \Bigr) \right) \\
+&+ \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \left(\beta^2+ \tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}}\right) \left(t^{\prime}-\psi\right)\sqrt{\tau_{vv}}
+                                                               - 4\beta\frac{\tau_{uv}}{\tau_{vv}} \tau^{3/2}_{vv}
+                                                               + \frac{\tau^2_{uv}}{\tau^2_{vv}} \tau^2_{vv} \Bigl(2 \frac{t'-\psi}{\sqrt{\tau_{vv}}} - \frac{t-\psi}{\sqrt{\tau_{vv}}} \Bigr)\right)  \\
+=& \Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \left(\beta^2+ \tau_{uu}\right) (t-\psi)(t^{\prime}-\psi)
+                                                               - 2\beta \tau_{uv} \left(t+t^{\prime}-2\psi\right)
+                                                               + \tau_{vv}^2 (2 + \beta^2 + \tau_{uu}) \right) \\
+&+ \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \sqrt{\tau_{vv}} \left( \left(\beta^2+ \tau_{uu}\right) \left(t^{\prime}-\psi\right) - 4\beta\tau_{uv} \right)
+                                                               + \tau^2_{uv} \Bigl(\frac{t'-\psi}{\sqrt{\tau_{vv}}} - \frac{t-\psi}{\sqrt{\tau_{vv}}} \Bigr)\right) 
 \end{align*}
 #+END_EXPORT
 #+LaTeX: \end{adjustwidth}
 
 \clearpage
 
-This approach is (much) more numerically efficient:
-#+BEGIN_SRC R :exports both :results output :session *R* :cache no
-system.time( ## whole dataset 
-  resIntegral <- logLik_mixed10(
-    Y = df.sim$Y, t = df.sim$X,
-    beta = betaT, psi = psiT, sigma2 = sigma2T,
-    tau_uu = MtauT[1,1], tau_uv = MtauT[1,2], tau_vv = MtauT[2,2],
-    integration  = "univariate")
-)
-#+END_SRC
-
-#+RESULTS:
-:   bruger   system forløbet 
-:     0.22     0.00     0.22
-
-#+BEGIN_SRC R :exports both :results output :session *R* :cache no
-head(resIntegral)
-#+END_SRC
-
-#+RESULTS:
-:   integral1       error1    integral2       error2 integral error    logLik
-: 1  4.220895 1.368832e-06 1.086702e-88 1.821438e-88 4.220895    NA 1.4400472
-: 2  4.810386 1.252909e-03 1.005836e-78 1.705596e-78 4.810386    NA 1.5707774
-: 3  2.947875 9.400217e-03 5.921995e-68 9.665419e-68 2.947875    NA 1.0810846
-: 4  3.071454 9.777754e-03 1.220746e-61 2.099327e-61 3.071454    NA 1.1221511
-: 5  2.468229 1.075678e-02 8.763755e-49 1.579133e-48 2.468229    NA 0.9035010
-: 6  2.181034 3.596076e-05 6.274525e-40 1.146041e-39 2.181034    NA 0.7797989
 
 
-and leads to nearly identical results:
-#+BEGIN_SRC R :exports both :results output :session *R* :cache no
-quantile(resIntegral$logLik[1:NROW(resIntegral2)]-resIntegral2$logLik)
-#+END_SRC
+* Extra derivations
 
-#+RESULTS:
-:            0%           25%           50%           75%          100% 
-: -1.216897e-04 -8.942998e-07  5.361709e-05  2.670979e-04  3.104343e-03
+** Form the square
+:PROPERTIES:
+:CUSTOM_ID: SM:squareL1
+:END:
 
-To total log-likelihood can be obtained by summing the =logLik= over
-rows:
-#+BEGIN_SRC R :exports both :results output :session *R* :cache no
-sum(resIntegral$logLik)
-#+END_SRC
-
-#+RESULTS:
-: [1] 59.66285
-
-or, equivalently, setting the argument =indiv= to =FALSE=:
-#+BEGIN_SRC R :exports both :results output :session *R* :cache no
-logLik_mixed10(
-  Y = df.sim$Y, t = df.sim$X,
-  beta = betaT, psi = psiT, sigma2 = sigma2T,
-  tau_uu = MtauT[1,1], tau_uv = MtauT[1,2], tau_vv = MtauT[2,2],
-  indiv = FALSE) ## uses univariate-fast by default
-#+END_SRC
-
-#+RESULTS:
-: [1] 59.66285
-
-** Direct optimisation
-
-\noindent We can now search for the model parameters maximizing the likelihood:
-- using a transformation to constrain the breakpoint to be within the
-  range of observation times, the variance-covariance matrix of the
-  random effect to be positive, and the variance to be positive
-
-#+BEGIN_SRC R :exports both :results output :session *R* :cache no
-res.optim <- optim(
-  par = c(beta = 1,
-          psi.logit = qlogis(0.5),
-          tau_uu.log = log(MtauT[1,1]),
-          rho_uv = atanh(cov2cor(MtauT)[1,2]),
-          tau_vv.log = log(MtauT[2,2]),
-          sigma2.log = log(0.05)),
-  fn = function(theta){
-    theta["psi"] <- max(df.sim$X) * plogis(theta["psi.logit"])
-    theta["tau_uu"] <- exp(theta["tau_uu.log"])
-    theta["tau_vv"] <- exp(theta["tau_vv.log"])
-    theta["tau_uv"] <- sqrt(theta["tau_uu"]*theta["tau_vv"])*tanh(theta["rho_uv"])
-    theta["sigma2"] <- exp(theta["sigma2.log"])
-
-    iOut <- try(logLik_mixed10(Y = df.sim$Y, t = df.sim$X,
-                               beta = theta["beta"], psi = theta["psi"],
-                               tau_uu = theta["tau_uu"],
-                               tau_uv = theta["tau_uv"],
-                               tau_vv = theta["tau_vv"],
-                               sigma2 = theta["sigma2"],
-                               indiv = FALSE), silent = TRUE)
-    if(inherits(iOut,"try-error")){
-      cat("ERROR: ",paste(theta[c("beta","psi","tau_uu","tau_uv","tau_vv","sigma2")], collapse=", "))
-      return(Inf) ## optim is minimizing
-    }else{
-      return(-iOut) ## optim is minimizing
-    }
-    
-  }, control = list(reltol = 1e-3))
-#+END_SRC
-
-#+RESULTS:
-
-After back-transformation we obtain the following estimates:
-#+BEGIN_SRC R :exports both :results output :session *R* :cache no
-res.optim$par["psi"] <- max(df.sim$X) * plogis(res.optim$par["psi.logit"])
-res.optim$par["tau_uu"] <- exp(res.optim$par["tau_uu.log"])
-res.optim$par["tau_vv"] <- exp(res.optim$par["tau_vv.log"])
-res.optim$par["tau_uv"] <- sqrt(res.optim$par["tau_uu"]*res.optim$par["tau_vv"])*tanh(res.optim$par["rho_uv"])
-res.optim$par["sigma2"] <- exp(res.optim$par["sigma2.log"])
-res.optim$par[c("beta","psi","tau_uu","tau_uv","tau_vv","sigma2")]
-#+END_SRC
-
-#+RESULTS:
-:        beta         psi      tau_uu      tau_uv      tau_vv      sigma2 
-: 0.989314425 1.942741606 0.008735823 0.014492654 0.039373193 0.006122932
-
-** Estimating the random effects
-
-Knowing the model parameters and a vector of outcomes for a specific
-subject, we can evaluate the subject-specific random effect as the
-expected value of the random effect given the observations. We
-therefore need the joint distribution of \((Y,u,v)\):
-#+BEGIN_EXPORT latex
-\begin{align*}
-\Esp[Y] =& \beta t + \beta \Esp\left[(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right]  + \Esp\left[u_i(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
- =& \beta t + \beta (t-\psi) - \Esp\left[v_i\Ind[t-\psi-v_i>0]\right] + (t-\psi)\Esp\left[u_i\Ind[t-\psi-v_i>0]\right] - \Esp\left[u_i v_i\Ind[t-\psi-v_i>0]\right] \\
- =& \beta t + \beta (t-\psi) - \Esp\left[v_i\Ind[v_i < t-\psi]\right] + (t-\psi)\Esp\left[u_i\Ind[v_i<t-\psi]\right] - \Esp\left[u_i v_i\Ind[v_i<t-\psi]\right] 
-\end{align*}
-#+END_EXPORT
-
-\noindent We now focus on the expectation terms:
-#+BEGIN_EXPORT latex
-\begin{align*}
-\Esp\left[v_i\Ind[v_i < t-\psi]\right]
-&= \int_{-\infty}^{t-\psi} \frac{v_i}{\sqrt{2\pi \tau_{v,v}}} \exp\left(-\frac{v_i^2}{2\tau_{v,v}}\right)dv_i \\
-&= -\frac{\sqrt{\tau_{v,v}}}{\sqrt{2\pi}}\left[\exp\left(-\frac{v_i^2}{2\tau_{v,v}}\right) \right]_{-\infty}^{t-\psi}
-= -\frac{\exp\left(-\frac{(t-\psi)^2}{2\tau_{v,v}}\right) \sqrt{\tau_{v,v}}}{\sqrt{2\pi}} \\
-&= \mu_1(t,\psi,\tau_{v,v})
-\end{align*}
-#+END_EXPORT
 
 #+BEGIN_EXPORT latex
 \begin{align*}
-&\Esp\left[u_i\Ind[v_i < t-\psi]\right]
-= \int_{-\infty}^{+\infty}\int_{-\infty}^{t-\psi} \frac{u_i}{2\pi\sqrt{\tau_{u,u}\tau_{v,v} - \tau^2_{u,v}}} \exp\left(-\frac{w_{v,v} v_i^2+2 w_{u,v} u_i v_i+w_{u,u}  u_i^2}{2}\right)dv_i du_i \\
-=& \frac{1}{\sqrt{2\pi w_{v,v}(\tau_{u,u}\tau_{v,v} - \tau^2_{u,v})}} \int_{-\infty}^{+\infty} u_i \exp\left(-\frac{u_i^2 (w_{u,u} - \frac{w^2_{u,v}}{w_{v,v}})}{2}\right)\Phi\left((t-\psi)\sqrt{w_{v,v}}+\frac{w_{u,v}}{\sqrt{w_{v,v}}}u_i\right) du_i \\ 
-=& \mu_2(t,\psi,\tau_{u,u},\tau_{u,v},\tau_{v,v})
+&-\frac{(Y_i - \beta t - u_i t)^2}{2\sigma^2} - \frac{u_i^2 (w_{u,u} -  \frac{w^2_{u,v}}{w_{v,v}})}{2} \\
+=& -\frac{(Y_i - \beta t)^2}{2\sigma^2} + \frac{Y_i t - \beta t^2}{\sigma^2}u_i + \frac{- w_{v,v} t^2 - \sigma^2 w_{u,u} w_{v,v} + \sigma^2 w^2_{u,v}}{2\sigma^2 w_{v,v}} u_i^2 \\
+=& -\frac{(Y_i - \beta t)^2}{2\sigma^2} + \frac{- w_{v,v} t^2 - \sigma^2 w_{u,u} w_{v,v} + \sigma^2 w^2_{u,v}}{2\sigma^2 w_{v,v}} \left(u_i^2 + \frac{2\sigma^2 w_{v,v}}{- w_{v,v} t^2 - \sigma^2 w_{u,u} w_{v,v} + \sigma^2 w^2_{u,v}} \frac{Y_i t - \beta t^2}{\sigma^2}u_i \right) \\
+=& -\frac{(Y_i - \beta t)^2}{2\sigma^2} + \frac{- w_{v,v} t^2 - \sigma^2 w_{u,u} w_{v,v} + \sigma^2 w^2_{u,v}}{2\sigma^2 w_{v,v}} \left(u_i^2 - 2 u_i \frac{w_{v,v}(Y_i t - \beta t^2)}{w_{v,v} t^2 + \sigma^2 w_{u,u} w_{v,v} - \sigma^2 w^2_{u,v}} \right) \\
+=& C - D \left(u_i - E \right)^2
 \end{align*}
 #+END_EXPORT
-
-#+BEGIN_EXPORT latex
-\begin{align*}
-&\Esp\left[u_i v_i\Ind[v_i < t-\psi]\right]
-= \int_{-\infty}^{+\infty}\int_{-\infty}^{t-\psi} \frac{u_i v_i}{2\pi\sqrt{\tau_{u,u}\tau_{v,v} - \tau^2_{u,v}}} \exp\left(-\frac{w_{v,v} v_i^2+2 w_{u,v} u_i v_i+w_{u,u}  u_i^2}{2}\right)dv_i du_i 
-\end{align*}
-#+END_EXPORT
-
 
 
 * CONFIG :noexport:
