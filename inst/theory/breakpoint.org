@@ -253,7 +253,6 @@ df.sim <- do.call(rbind,ls.sim)
 #+END_SRC
 
 #+RESULTS:
-: lmbreak version 0.1.2
 
 #+ATTR_LaTeX: :width 1\textwidth :options trim={0 0 0 0},clip :placement [!h]
 [[./figures/gg-traj-mixed.pdf]]
@@ -347,8 +346,8 @@ system.time( ## single subject
 #+END_SRC
 
 #+RESULTS:
-:   bruger   system forløbet 
-:    11.70     0.70    12.51
+:    user  system elapsed 
+:  14.890   0.051  14.943
 
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
 head(resIntegral2)
@@ -356,12 +355,12 @@ head(resIntegral2)
 
 #+RESULTS:
 :   integral1 error1 integral2 error2 integral        error    logLik
-: 1        NA     NA        NA     NA 4.220886 4.167256e-05 1.4400450
-: 2        NA     NA        NA     NA 4.810385 4.781720e-05 1.5707771
-: 3        NA     NA        NA     NA 2.947878 2.925916e-05 1.0810858
-: 4        NA     NA        NA     NA 3.071459 3.067560e-05 1.1221526
-: 5        NA     NA        NA     NA 2.468231 2.417586e-05 0.9035015
-: 6        NA     NA        NA     NA 2.181033 2.144690e-05 0.7797984
+: 1        NA     NA        NA     NA 4.220893 4.216432e-05 1.4400467
+: 2        NA     NA        NA     NA 4.810369 4.787784e-05 1.5707739
+: 3        NA     NA        NA     NA 2.947874 2.917486e-05 1.0810841
+: 4        NA     NA        NA     NA 3.071457 3.029248e-05 1.1221522
+: 5        NA     NA        NA     NA 2.468231 2.404854e-05 0.9035018
+: 6        NA     NA        NA     NA 2.181037 2.134372e-05 0.7798003
 
 Since standard optimizers may evaluate the likelihood a large number
 of times this direct approach is not really feasible (too slow).
@@ -470,8 +469,8 @@ system.time( ## whole dataset
 #+END_SRC
 
 #+RESULTS:
-:   bruger   system forløbet 
-:     0.14     0.00     0.15
+:    user  system elapsed 
+:   0.281   0.008   0.288
 
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
 head(resIntegral)
@@ -479,12 +478,12 @@ head(resIntegral)
 
 #+RESULTS:
 :   integral1 error1    integral2       error2 integral error    logLik
-: 1  4.220895      0 1.086702e-88 1.821438e-88 4.220895    NA 1.4400472
-: 2  4.810386      0 1.005836e-78 1.705596e-78 4.810386    NA 1.5707774
-: 3  2.947875      0 5.921995e-68 9.665419e-68 2.947875    NA 1.0810846
-: 4  3.071454      0 1.220746e-61 2.099327e-61 3.071454    NA 1.1221511
-: 5  2.468229      0 8.763755e-49 1.579133e-48 2.468229    NA 0.9035010
-: 6  2.181034      0 6.274525e-40 1.146041e-39 2.181034    NA 0.7797989
+: 1  4.220895      0 9.469505e-89 1.491075e-88 4.220895    NA 1.4400472
+: 2  4.810386      0 1.014064e-78 1.497659e-78 4.810386    NA 1.5707774
+: 3  2.947875      0 5.685469e-68 8.170813e-68 2.947875    NA 1.0810846
+: 4  3.071454      0 1.194986e-61 1.442354e-61 3.071454    NA 1.1221511
+: 5  2.468229      0 9.316750e-49 1.153407e-48 2.468229    NA 0.9035010
+: 6  2.181034      0 6.444801e-40 6.883760e-40 2.181034    NA 0.7797989
 
 
 and leads to nearly identical results:
@@ -494,7 +493,7 @@ quantile(resIntegral$logLik[1:NROW(resIntegral2)]-resIntegral2$logLik)
 
 #+RESULTS:
 :            0%           25%           50%           75%          100% 
-: -1.216900e-04 -8.944430e-07  5.361709e-05  2.663963e-04  3.104343e-03
+: -1.546562e-05 -5.680590e-07  6.986122e-05  2.566539e-04  3.016720e-03
 
 To total log-likelihood can be obtained by summing the =logLik= over
 rows:
@@ -503,7 +502,7 @@ sum(resIntegral$logLik)
 #+END_SRC
 
 #+RESULTS:
-: [1] 59.6698
+: [1] 59.66666
 
 or, equivalently, setting the argument =indiv= to =FALSE=:
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
@@ -518,9 +517,9 @@ logLikIntegral
 #+END_SRC
 
 #+RESULTS:
-:   bruger   system forløbet 
-:     0.08     0.00     0.08
-: [1] 59.6698
+:    user  system elapsed 
+:   0.082   0.000   0.082
+: [1] 59.66666
 
 ** Direct optimisation
 
@@ -536,8 +535,8 @@ system.time(
 #+END_SRC
 
 #+RESULTS:
-:   bruger   system forløbet 
-:     7.77     0.13     7.98
+:    user  system elapsed 
+:   8.803   0.009   8.818
 
 After back-transformation we obtain the following estimates:
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
@@ -546,7 +545,7 @@ e.lmm$par.original
 
 #+RESULTS:
 :        beta         psi      tau_uu      tau_vv      tau_uv      sigma2 
-: 0.990207943 1.955411098 0.010533262 0.039523225 0.009221263 0.005146925
+: 0.990207943 1.955411094 0.010533262 0.039523223 0.009221263 0.005146925
 
 ** Estimating the random effects
 
@@ -581,6 +580,9 @@ ggFit <- ggFit + geom_line(data = data.frame(x = e.lmm$moments$time, y = e.lmm$m
                            mapping = aes(x = x, y = y), color = "red", linewidth = 2)
 ggFit
 #+END_SRC
+
+#+RESULTS:
+: Learn more about the underlying theory at https://ggplot2-book.org/
 
 #+BEGIN_SRC R :exports none :results output :session *R* :cache no
 ggsave(ggFit, filename = file.path("figures","gg-meanFitTraj-mixed.pdf"), width = 8, height = 4)

@@ -1,11 +1,11 @@
-### lmmbreak.R --- 
+### lmmbreak.r --- 
 ##----------------------------------------------------------------------
 ## Author: Brice Ozenne
 ## Created: jul 14 2026 (10:40) 
 ## Version: 
-## Last-Updated: aug  6 2026 (18:24) 
+## Last-Updated: Aug  7 2026 (12:47) 
 ##           By: Brice Ozenne
-##     Update #: 378
+##     Update #: 382
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -172,7 +172,7 @@ lmmbreak <- function(formula, data, cluster,
         }        
     }
     ## set default when not user-specified
-    control[setdiff(valid.control.names,names(control))] <- list(tol = 1e-3,lower = -Inf,upper = Inf)[setdiff(valid.control.names,names(control))]
+    control[setdiff(valid.control.names,names(control))] <- list(tol = 1e-3, lower = -Inf, upper = Inf)[setdiff(valid.control.names,names(control))]
 
     ## ** prepare
     ## *** data
@@ -386,21 +386,21 @@ lmmbreak <- function(formula, data, cluster,
     omega_YY.cov2 <-  -(Mtime1 - psi + Mtime2 - psi) * tau_vv * MPhiMin - 2 * tau_vv^(3/2) * MphiMin
     omega_YY.cov3 <- (tau_vv * (Mtime1 - psi)*(Mtime2 - psi) + 3 * tau_vv^2)*MPhiMin + tau_vv^2*(2*(MtimeMax - psi)/sqrt(tau_vv) - (MtimeMin - psi)/sqrt(tau_vv))*MphiMin
     omega_YY.cov <- (beta^2 + tau_uu  - tau_uv^2/tau_vv) * omega_YY.cov1 + (2*beta*tau_uv/tau_vv) * omega_YY.cov2 + (tau_uv^2/tau_vv^2)*omega_YY.cov3
+## browser()
+##     omega_YY.covA1 <- (beta^2 + tau_uu  - tau_uv^2/tau_vv)*((Mtime1-psi)*(Mtime2-psi)+tau_vv)
+##     omega_YY.covA2 <- (2*beta*tau_uv/tau_vv) * (-(Mtime1 - psi + Mtime2 - psi) * tau_vv)
+##     omega_YY.covA3 <- (tau_uv^2/tau_vv^2)*(tau_vv * (Mtime1 - psi)*(Mtime2 - psi) + 3 * tau_vv^2)
+##     omega_YY.covA <- omega_YY.covA1 + omega_YY.covA2 + omega_YY.covA3
 
-    ## omega_YY.covA1 <- (beta^2 + tau_uu  - tau_uv^2/tau_vv)*((Mtime1-psi)*(Mtime2-psi)+tau_vv)
-    ## omega_YY.covA2 <- (2*beta*tau_uv/tau_vv) * (-(Mtime1 - psi + Mtime2 - psi) * tau_vv)
-    ## omega_YY.covA3 <- (tau_uv^2/tau_vv^2)*(tau_vv * (Mtime1 - psi)*(Mtime2 - psi) + 3 * tau_vv^2)
-    ## omega_YY.covA <- omega_YY.covA1 + omega_YY.covA2 + omega_YY.covA3
+##     omega_YY.covB1 <- (beta^2 + tau_uu  - tau_uv^2/tau_vv)*(MtimeMax-psi)*sqrt(tau_vv)
+##     omega_YY.covB2 <- (2*beta*tau_uv/tau_vv) * (- 2 * tau_vv^(3/2))
+##     omega_YY.covB3 <- (tau_uv^2/tau_vv^2)*tau_vv^2*(2*(MtimeMax - psi)/sqrt(tau_vv) - (MtimeMin - psi)/sqrt(tau_vv))
+##     omega_YY.covB <- omega_YY.covB1 + omega_YY.covB2 + omega_YY.covB3
 
-    ## omega_YY.covB1 <- (beta^2 + tau_uu  - tau_uv^2/tau_vv)*(MtimeMax-psi)*sqrt(tau_vv)
-    ## omega_YY.covB2 <- (2*beta*tau_uv/tau_vv) * (- 2 * tau_vv^(3/2) * MphiMin)
-    ## omega_YY.covB3 <- (tau_uv^2/tau_vv^2)*tau_vv^2*(2*(MtimeMax - psi)/sqrt(tau_vv) - (MtimeMin - psi)/sqrt(tau_vv))
-    ## omega_YY.covB <- omega_YY.covB1 + omega_YY.covB2 + omega_YY.covB3
+##     omega_YY.covA <- (beta^2 + tau_uu  - tau_uv^2/tau_vv)*((Mtime1-psi)*(Mtime2-psi)+tau_vv) + (2*beta*tau_uv/tau_vv) * (-(Mtime1 - psi + Mtime2 - psi) * tau_vv) + (tau_uv^2/tau_vv^2)*(tau_vv * (Mtime1 - psi)*(Mtime2 - psi) + 3 * tau_vv^2)
+##     omega_YY.covB <- sqrt(tau_vv)*(beta^2 + tau_uu)*(MtimeMax-psi) + -sqrt(tau_vv)*(4*beta*tau_uv) + tau_uv^2*((MtimeMax - psi)/sqrt(tau_vv) - (MtimeMin - psi)/sqrt(tau_vv))
 
-    ## omega_YY.covA <- ( (beta^2 + tau_uu)*(Mtime1-psi)*(Mtime2-psi) - 2 * beta * tau_uv * (Mtime1 - psi + Mtime2 - psi) + tau_vv^2 * (2+beta^2 + tau_uu))
-    ## omega_YY.covB <- ( sqrt(tau_vv)*((beta^2+tau_uu)*(MtimeMax - psi) - 4 * beta * tau_uv) + tau_uv^2 * ((MtimeMax - psi)/sqrt(tau_vv)-(MtimeMin - psi)/sqrt(tau_vv)))
-
-    ## (MPhiMin * omega_YY.covA + MphiMin * omega_YY.covB) - omega_YY.cov
+##     range((MPhiMin * omega_YY.covA + MphiMin * omega_YY.covB) - omega_YY.cov)
 
     omega_YY <- omega_YY.cov - omega_YY.mean1*omega_YY.mean2 + sigma2*diag(1,length(time))
     

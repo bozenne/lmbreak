@@ -56,12 +56,12 @@ Evaluate the log-likelihood of a breakpoint model with 1 random slope, 1 random 
 }
 \examples{
 #### EXAMPLE 1 ####
-.logLik.lmmbreak(Y = 0, t = 0, beta = 0, psi = 0, tau_uu = 1, tau_uv = 0, tau_vv = 1, sigma2 = 1, lower = -5, upper = 5)
+.logLik.lmmbreak(Y = 0, t = 0, beta = 0, psi = 0, tau_uu = 1, tau_uv = 0, tau_vv = 1, sigma2 = 1)
 ##   integral1 error1 integral2       error2  integral error    logLik
-## 1 0.1994711      0 0.1575104 1.015364e-06 0.3569815    NA -1.030071
+## 1 0.1994711      0 0.1575104 2.383673e-06 0.3569815    NA -1.030071
 
 ## first integral
-pnorm(5)*(1-pnorm(0)) / sqrt(2*pi)
+pnorm(5)*(1-pnorm(0)) / sqrt(2*pi)nna
 ## second integral
 pnorm(0) * integrate(f = function(u){return(exp(-u^2/2) / sqrt(1+u^2))}, lower = -5, upper = 5)$value / (2*pi)
 
@@ -70,18 +70,17 @@ pnorm(0) * integrate(f = function(u){return(exp(-u^2/2) / sqrt(1+u^2))}, lower =
 ##        NA     NA        NA     NA 0.3569812 3.522105e-06 -1.030072
 
 #### EXAMPLE 2 ####
-.logLik.lmmbreak(Y = 0, t = 0, beta = 1, psi = 1, tau_uu = 1, tau_uv = 0, tau_vv = 1, sigma2 = 1, lower = -5, upper = 5)
+.logLik.lmmbreak(Y = 0, t = 0, beta = 1, psi = 1, tau_uu = 1, tau_uv = 0, tau_vv = 1, sigma2 = 1)
 ##   integral1 error1  integral2       error2  integral error     logLik
-## 1  0.335648      0 0.05056137 4.592356e-06 0.3862094    NA -0.9513757
-
+## 1  0.335648      0 0.05056138 1.418779e-06 0.3862094    NA -0.9513756
 .logLik.lmmbreak(Y = 0, t = 0, beta = 1, psi = 1, tau_uu = 1, tau_uv = 0, tau_vv = 1, sigma2 = 1, lower = -5, upper = 5, integration = "bivariate")
 ##  integral1 error1 integral2 error2  integral        error     logLik
 ##         NA     NA        NA     NA 0.3862079 3.845569e-06 -0.9513795
 
 #### EXAMPLE 3 ####
-.logLik.lmmbreak(Y = 0.5, t = 2.2, beta = 1, psi = 3, tau_uu = 2, tau_uv = 0.3, tau_vv = 0.25, sigma2 = 1, lower = -5, upper = 5)
+.logLik.lmmbreak(Y = 0.5, t = 2.2, beta = 1, psi = 3, tau_uu = 2, tau_uv = 0.3, tau_vv = 0.25, sigma2 = 1)
 ##    integral1 error1   integral2       error2  integral error    logLik
-## 1 0.09976617      0 0.007462216 6.232982e-09 0.1072284    NA -2.232794
+## 1 0.09976617      0 0.007462217 5.292738e-08 0.1072284    NA -2.232794
 
 .logLik.lmmbreak(Y = 0.5, t = 2.2, beta = 1, psi = 3, tau_uu = 2, tau_uv = 0.3, tau_vv = 0.25, sigma2 = 1, lower = -5, upper = 5, integration = "bivariate")
 ##   integral1 error1 integral2 error2  integral        error    logLik

@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: apr 11 2024 (14:16) 
 ## Version: 
-## Last-Updated: aug  6 2026 (16:33) 
+## Last-Updated: Aug  7 2026 (12:15) 
 ##           By: Brice Ozenne
-##     Update #: 54
+##     Update #: 133
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -114,12 +114,12 @@ logLik.mlmbreak <- function(object, cluster = FALSE, ...){
 ## * .logLik.lmmbreak (examples)
 ##' @examples
 ##' #### EXAMPLE 1 ####
-##' .logLik.lmmbreak(Y = 0, t = 0, beta = 0, psi = 0, tau_uu = 1, tau_uv = 0, tau_vv = 1, sigma2 = 1, lower = -5, upper = 5)
+##' .logLik.lmmbreak(Y = 0, t = 0, beta = 0, psi = 0, tau_uu = 1, tau_uv = 0, tau_vv = 1, sigma2 = 1)
 ##' ##   integral1 error1 integral2       error2  integral error    logLik
-##' ## 1 0.1994711      0 0.1575104 1.015364e-06 0.3569815    NA -1.030071
+##' ## 1 0.1994711      0 0.1575104 2.383673e-06 0.3569815    NA -1.030071
 ##'
 ##' ## first integral
-##' pnorm(5)*(1-pnorm(0)) / sqrt(2*pi)
+##' pnorm(5)*(1-pnorm(0)) / sqrt(2*pi)nna
 ##' ## second integral
 ##' pnorm(0) * integrate(f = function(u){return(exp(-u^2/2) / sqrt(1+u^2))}, lower = -5, upper = 5)$value / (2*pi)
 ##'
@@ -128,18 +128,17 @@ logLik.mlmbreak <- function(object, cluster = FALSE, ...){
 ##' ##        NA     NA        NA     NA 0.3569812 3.522105e-06 -1.030072
 ##' 
 ##' #### EXAMPLE 2 ####
-##' .logLik.lmmbreak(Y = 0, t = 0, beta = 1, psi = 1, tau_uu = 1, tau_uv = 0, tau_vv = 1, sigma2 = 1, lower = -5, upper = 5)
+##' .logLik.lmmbreak(Y = 0, t = 0, beta = 1, psi = 1, tau_uu = 1, tau_uv = 0, tau_vv = 1, sigma2 = 1)
 ##' ##   integral1 error1  integral2       error2  integral error     logLik
-##' ## 1  0.335648      0 0.05056137 4.592356e-06 0.3862094    NA -0.9513757
-##' 
+##' ## 1  0.335648      0 0.05056138 1.418779e-06 0.3862094    NA -0.9513756
 ##' .logLik.lmmbreak(Y = 0, t = 0, beta = 1, psi = 1, tau_uu = 1, tau_uv = 0, tau_vv = 1, sigma2 = 1, lower = -5, upper = 5, integration = "bivariate")
 ##' ##  integral1 error1 integral2 error2  integral        error     logLik
 ##' ##         NA     NA        NA     NA 0.3862079 3.845569e-06 -0.9513795
 ##' 
 ##' #### EXAMPLE 3 ####
-##' .logLik.lmmbreak(Y = 0.5, t = 2.2, beta = 1, psi = 3, tau_uu = 2, tau_uv = 0.3, tau_vv = 0.25, sigma2 = 1, lower = -5, upper = 5)
+##' .logLik.lmmbreak(Y = 0.5, t = 2.2, beta = 1, psi = 3, tau_uu = 2, tau_uv = 0.3, tau_vv = 0.25, sigma2 = 1)
 ##' ##    integral1 error1   integral2       error2  integral error    logLik
-##' ## 1 0.09976617      0 0.007462216 6.232982e-09 0.1072284    NA -2.232794
+##' ## 1 0.09976617      0 0.007462217 5.292738e-08 0.1072284    NA -2.232794
 ##' 
 ##' .logLik.lmmbreak(Y = 0.5, t = 2.2, beta = 1, psi = 3, tau_uu = 2, tau_uv = 0.3, tau_vv = 0.25, sigma2 = 1, lower = -5, upper = 5, integration = "bivariate")
 ##' ##   integral1 error1 integral2 error2  integral        error    logLik
@@ -186,31 +185,44 @@ logLik.mlmbreak <- function(object, cluster = FALSE, ...){
     
     ## ** prepare
     n.obs <- length(Y)
+
+    ## *** output
     if(indiv == FALSE){
         out <- 0
     }else{
         out <- data.frame(matrix(NA, nrow = n.obs, ncol = 7, dimnames = list(NULL,c("integral1","error1","integral2","error2","integral","error","logLik"))))  
     }
-    
+
+    ## *** precompute terms + limit of integration
     if(integration == "bivariate"){
-        if(length(lower)==1){
+        if(is.null(lower)){
+            lower <- -6*sqrt(diag(Mtau))
+        }else if(length(lower)==1){
             lower <- rep(lower, 2)
         }
-        if(length(upper)==1){
+        if(is.null(upper)){
+            upper <- 6*sqrt(diag(Mtau))
+        }else if(length(upper)==1){
             upper <- rep(upper, 2)
         }
     }else{
         normalizing.log <- -log(2*pi)-0.5*log(sigma2*(tau_uu*tau_vv-tau_uv^2))
         normalizing <- 1/(2*pi*sqrt(sigma2*(tau_uu*tau_vv-tau_uv^2)))
 
-        A.cst <- w_vv + beta^2/sigma2
-
         if(integration == "univariate"){
+            ## First integral
             term1.factor <- 1/sqrt(w_vv)
             term1A.www2 <- (w_uu - w_uv^2/w_vv)/2
             term1B.mwpsiw <- -w_vv*psi/sqrt(w_vv)
-            
+
+            if(is.null(lower)){
+                lower <- -Inf
+            }
+            if(is.null(upper)){
+                upper <- Inf
+            }
         }else if(integration == "univariate-fast"){
+            ## First integral
             term1.C <- -(Y-beta*t)^2/(2*sigma2) + 0.5 * w_vv * (Y*t - beta * t^2)^2 / (w_vv * t^2 * sigma2 + sigma2^2 * w_uu*w_vv - sigma2^2*w_uv^2)
             term1.D <- (w_vv * t^2 + sigma2 * w_uu * w_vv - sigma2 * w_uv^2) / (2 * sigma2 * w_vv)
             term1.E <- w_vv * (Y*t - beta * t^2) / (w_vv * t^2 + sigma2 * w_uu*w_vv - sigma2*w_uv^2)
@@ -219,6 +231,15 @@ logLik.mlmbreak <- function(object, cluster = FALSE, ...){
 
             term1 <- sqrt(pi/(w_vv*term1.D))* exp(term1.C) * stats::pnorm((term1.F+term1.G*term1.E)/sqrt(1 + 0.5*term1.G^2/term1.D))
             iInt1 <- list(value = NA, abs.error = 0)
+
+            ## Second integral
+            term2A.cst <- w_vv + beta^2/sigma2
+            term2A.u <- 2*beta/sigma2
+            term2A.u2 <- 1/sigma2
+
+            term2B.u2 <- psi/sigma2
+
+            term2Exp.u2 <- psi^2/(2*sigma2) + w_uu/2
         }
     }
 
@@ -265,55 +286,44 @@ logLik.mlmbreak <- function(object, cluster = FALSE, ...){
                 
                 ## *** first term
                 iInt1$value <- term1[iId]
-
-            ##     iTerm1A.cst <- -(iY-beta*iT)^2/(2*sigma2)
-            ##     iTerm1A.u <-  +2*iT*(iY-beta*iT)/(2*sigma2)
-            ##     iTerm1A.u2 <- -term1A.www2 - iT^2/(2*sigma2)
-                
-            ##     iTerm1B.cst <- -term1B.mwpsiw - w_vv*iT/sqrt(w_vv)
-            ##     iTerm1B.u <- - w_uv/sqrt(w_vv)
-
-            ##     stats::integrate(f = function(u){ ## u <- 1
-            ##         return( exp(iTerm1A.cst + u*iTerm1A.u + u^2*iTerm1A.u2) * stats::pnorm(iTerm1B.cst + u*iTerm1B.u) * term1.factor )
-            ##     }, lower = lower, upper = upper)
-                
-            ##     stats::integrate(f = function(u){ ## u <- 1
-            ##         return( exp(iTerm1A.u2 * (u + 0.5*iTerm1A.u/iTerm1A.u2)^2) * stats::pnorm(iTerm1B.cst + u*iTerm1B.u))
-            ##     }, lower = lower, upper = upper)$value *  exp(iTerm1A.cst - 0.25*iTerm1A.u^2/iTerm1A.u2)* term1.factor
-                
-            ##     AA <- -iTerm1A.u2
-            ##     MM <- -0.5*iTerm1A.u/iTerm1A.u2
-            ##     BB <- iTerm1B.cst
-            ##     CC <- iTerm1B.u
-            ##     stats::integrate(f = function(u){ ## u <- 1
-            ##         return( exp(- AA * (u - MM)^2) * stats::pnorm(BB + CC*u) )
-            ##     }, lower = lower, upper = upper)$value *  exp(iTerm1A.cst - 0.25*iTerm1A.u^2/iTerm1A.u2) * term1.factor
-
-            ##     sqrt(pi/AA)*pnorm( (BB + CC*MM)/sqrt(1 + CC^2/(2*AA)) ) * exp(iTerm1A.cst - 0.25*iTerm1A.u^2/iTerm1A.u2) * term1.factor
-
-            ##     rbind(c(term1.D , AA),
-            ##           c(term1.E , MM),
-            ##           c(term1.F , BB),
-            ##           c(term1.G , CC))
                 
                 ## *** second term
-                iA.u <- 2*beta/sigma2
-                iA.u2 <- 1/sigma2
-
-                iB.cst <- beta^2*psi/sigma2 - beta*iY/sigma2
-                iB.u <- w_uv - iY/sigma2 + 2*psi*beta/sigma2
-                iB.u2 <- psi/sigma2
-
-                iTerm2A.cst <- (iY^2 - 2*iY*psi*beta + psi^2*beta^2)/(2*sigma2)
-                iTerm2A.u <- psi*(psi*beta - iY)/sigma2
-                iTerm2A.u2 <- psi^2/(2*sigma2) + w_uu/2
-
-                iInt2 <- stats::integrate(f = function(u){ ## u <- 1
-                    A <- A.cst + iA.u*u + iA.u2*u^2
+                iTerm2B.cst <- beta^2*psi/sigma2 - beta*iY/sigma2
+                iTerm2B.u <- w_uv - iY/sigma2 + 2*psi*beta/sigma2
+                
+                iTerm2Exp.cst <- (iY^2 - 2*iY*psi*beta + psi^2*beta^2)/(2*sigma2)
+                iTerm2Exp.u <- psi*(psi*beta - iY)/sigma2                
+ 
+                ## *** limit of integration
+                if(is.null(lower)){
+                    ## = -iTerm2Exp.cst - u*iTerm2Exp.u - u^2*term2Exp.u2 + (iTerm2B.cst + iTerm2B.u*u + term2B.u2*u^2)^2/(2*term2A.cst + 2*term2A.u*u + 2*term2A.u2*u^2)
+                    ## ~ -iTerm2Exp.cst - u*iTerm2Exp.u - u^2*term2Exp.u2 + (term2B.u2*u^2)^2/(2*term2A.u2*u^2)
+                    ## So we would like to solve
+                    ## - 10 = -iTerm2Exp.cst - u*iTerm2Exp.u - u^2*(term2Exp.u2 - term2B.u2^2/(2*term2A.u2)) 
+                    ## 0 = (iTerm2Exp.cst-10) + u*iTerm2Exp.u + u^2*(term2Exp.u2 - term2B.u2^2/(2*term2A.u2)) 
+                    ## solution: -b/(2c) +/- sqrt(b^2-4ac)/(2c) 
+                    ## smallest solution: -0.5*|b/c| - sqrt(b^2/4-ac)/|c|
+                    iLower <- -0.5*abs(iTerm2Exp.u/(term2Exp.u2 - term2B.u2^2/(2*term2A.u2))) - sqrt(iTerm2Exp.u^2/4 - (iTerm2Exp.cst-10)*(term2Exp.u2 - term2B.u2^2/(2*term2A.u2)))/abs(term2Exp.u2 - term2B.u2^2/(2*term2A.u2))
+                    ## -iTerm2Exp.cst - iLower*iTerm2Exp.u - iLower^2*term2Exp.u2 + (term2B.u2*iLower^2)^2/(2*term2A.u2*iLower^2)
+                }else{
+                    iLower <- lower
+                }
+                if(is.null(upper)){
+                    iUpper <- -iLower
+                }else{
+                    iUpper <- upper
+                }
+                
+                ## *** integration
+                ## cat("id = ",iId," | lower = ", iLower,"; upper = ",iUpper,"\n")
+                iInt2 <- stats::integrate(f = function(u){ ## u <- -5
+                    A <- term2A.cst + term2A.u*u + term2A.u2*u^2
                     sqrtA <- sqrt(A)
-                    B <- iB.cst + iB.u*u + iB.u2*u^2
-                    return(exp(-iTerm2A.cst - u*iTerm2A.u - u^2*iTerm2A.u2 + B^2/(2*A)) * stats::pnorm(sqrtA*(iT-psi)+B/sqrtA) / sqrtA )
-                }, lower = lower, upper = upper)
+                    B <- iTerm2B.cst + iTerm2B.u*u + term2B.u2*u^2
+                    I <- exp(-iTerm2Exp.cst - u*iTerm2Exp.u - u^2*term2Exp.u2 + B^2/(2*A)) * stats::pnorm(sqrtA*(iT-psi)+B/sqrtA) / sqrtA
+                    ## print(round(rbind(u,I),2))
+                    return( I )
+                }, lower = iLower, upper = iUpper, stop.on.error = FALSE)
                 
             }
 
