@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  8 2024 (08:49) 
 ## Version: 
-## Last-Updated: jul 18 2024 (16:54) 
+## Last-Updated: aug  7 2026 (18:08) 
 ##           By: Brice Ozenne
-##     Update #: 73
+##     Update #: 90
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -83,6 +83,69 @@ predict.lmbreak <- function(object, newdata = NULL, extrapolate = FALSE, continu
     ## ** export
     return(out)
 }
+
+## * predict.lmmbreak
+##' @export
+predict.lmmbreak <- function(object, newdata = NULL, extrapolate = FALSE, keep.newdata = TRUE, ...){
+    
+    ## ** normalize user input
+    ## *** dots
+    dots <- list(...)
+    if(length(dots)>0){
+        stop("Unknown argument(s) \'",paste(names(dots),collapse="\' \'"),"\'. \n")
+    }
+
+    ## *** newdata
+    response.var <- object$args$response.var
+    cluster.var <- object$args$cluster.var
+    breakpoint.var <- object$args$breakpoint.var
+    if(is.null(newdata)){
+        newdata <- object$data
+        extrapolate <- TRUE
+    }else{
+        if(response.var %in% names(newdata) == FALSE){
+            stop("Argument \'newdata\' does not contain the response variable: ",response.var,"\n.")
+        }
+        if(cluster.var %in% names(newdata) == FALSE){
+            stop("Argument \'newdata\' does not contain the cluster variable: ",cluster.var,"\n.")
+        }
+        if(breakpoint.var %in% names(newdata) == FALSE){
+            stop("Argument \'newdata\' does not contain the breakpoint variable: ",breakpoint.var,"\n.")
+        }
+        newdata <- newdata[order(newdata[["cluster.var"]],newdata[["breakpoint.var.var"]]),,drop=FALSE]
+    }
+
+    reserved.name <- c("cluster","breakpoint","slope","fit")
+    if(any(reserved.name %in% names(newdata))){
+        stop("Argument \'newdata\' should not contain a column named \"",paste(intersect(names(newdata),reserved.name), collapse = "\", \""),".\" \n",
+             "Those are names used internally. \n")
+    }
+    
+    ## ** extract from object
+    Ucluster <- object$args$cluster
+    table.coef <- coef(object, type = c("slope","breakpoint"))
+    if(extrapolate == FALSE){
+        breakpoint.max <- tapply(newdata[[breakpoint.var]], factor(newdata[[cluster.var]], Ucluster), max)
+    }else{
+        breakpoint.max <- Inf
+    }
+    
+    ## ** predictions
+    
+    out <- merge(x = newdata, y = cbind(cluster = rownames(table.coef), as.data.frame(table.coef), support = breakpoint.max),
+                 by.x = cluster.var, by.y = "cluster")
+    out$fit <- ifelse(out$X<out$breakpoint,out$slope*out$X,out$slope*out$breakpoint)
+    out$fit[out$X>out$support] <- NA
+    
+    ## ** export
+    if(keep.newdata){
+        return(out)
+    }else{
+        out$fit
+    }
+
+}
+
 
 ## * predict.mlmbreak (documentation)
 #' @title Fitted Values of the Multiple Breakpoint Model

@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  8 2024 (08:25) 
 ## Version: 
-## Last-Updated: Apr 20 2024 (12:17) 
+## Last-Updated: aug  7 2026 (17:50) 
 ##           By: Brice Ozenne
-##     Update #: 9
+##     Update #: 11
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -24,6 +24,17 @@ plot.lmbreak <- function(x, y = NULL, ...){
     return(invisible(out))
 
 }
+
+## * plot.lmmbreak
+##' @rdname plot.lmmbreak
+##' @export
+plot.lmmbreak <- function(x, ...){
+    out <- autoplot.lmmbreak(x, ...)
+    print(out$plot)
+    return(invisible(out))
+
+}
+
 
 ## * plot.mlmbreak 
 ##' @rdname plot.mlmbreak

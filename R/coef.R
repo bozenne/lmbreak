@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  6 2024 (12:23) 
 ## Version: 
-## Last-Updated: jul 18 2024 (16:53) 
+## Last-Updated: aug  7 2026 (18:14) 
 ##           By: Brice Ozenne
-##     Update #: 161
+##     Update #: 183
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -167,6 +167,121 @@ coef.lmbreak <- function(object, type = "breakpoint", interval, continuity = NUL
         return(out[valid.types[type]])
     }
 }
+
+## * coef.lmmbreak (documentation)
+##' @title Extract Summary Statistics From Breakpoint Mixed Model
+##' @description Extract summary statistics from the breakpoint Mixed model
+##'
+##' @param object output of \code{\link{lmbreak}}.
+##' @param type [vector of character] summary statistic to be output: \itemize{
+##' \item auc: area under the curve for each subject.
+##' \item breakpoint: breakpoint for each subject.
+##' \item plateau: height of the plateau for each subject.
+##' \item slope: slope for each subject.
+##' \item slope: slope for each subject.
+##' \item param: model parameters.
+##' \item pattern: pattern used.
+##' \item cv: convergence of the optimization algorithm.
+##' }
+##' @param interval [numeric vector of length 2] values from where to start and to stop calculating the area under the curve.
+##' Only relevant when \code{type="auc"}.
+##' @param simplify [logical] simplify the data format from a list to a vector or a data.frame.
+##' @param ... Not used. For compatibility with the generic method.
+##'
+##' @return A vector when a single type is requested. A list or a data.frame otherwise.
+##'  
+##' @keywords methods
+##' @export
+coef.lmmbreak <- function(object, type = "all", interval, continuity = NULL, simplify = TRUE, ...){
+
+
+    ## ** normalize user input
+    ## *** dots
+    dots <- list(...)
+    if(length(dots)>0){
+        stop("Unknown argument(s) \'",paste(names(dots),collapse="\' \'"),"\'. \n")
+    }
+
+    ## *** type
+    valid.types <- c("all",
+                     "auc",
+                     "breakpoint",
+                     "plateau",
+                     "slope",
+                     "param",
+                     "pattern","cv")
+    names(valid.types) <- tolower(valid.types)
+    type <- tolower(type)
+    if(any(type %in% names(valid.types) == FALSE)){
+        stop("Incorrect value for argument \'type\'. \n",
+             "Invalid values: \"",paste(setdiff(type,valid.types), collapse = "\", \""),"\". \n",
+             "Valid values: \"",paste(setdiff(valid.types,type), collapse = "\", \""),"\". \n")
+    }
+    if("all" %in% type & length(type)!=1){
+        stop("Argument \'type\' should have length 1 when it contains the value \"all\". \n")
+    }
+
+    ## *** interval
+    data <- object$data
+    breakpoint.var <- object$args$breakpoint.var
+    if("auc" %in% type){
+        if(missing(interval)){
+            stop("Argument \'interval\' should be specifying when argument \'type\' contains \"auc\". \n")
+        }
+        if(length(interval)!=2 & !is.numeric(interval)){
+            stop("Argument \'interval\' should be a numeric vector of length 2. \n")
+        }
+
+        range.obs <- range(data[[breakpoint.var]], na.rm=TRUE)
+        if(min(interval)<range.obs[1] || max(interval)>range.obs[2]){
+            stop("Argument \'interval\' should take value between ",range.obs[1]," and ",range.obs[2],". \n")
+        }
+    }
+
+    ## ** extract from object
+    response.var <- object$args$response.var
+    table.ranef <- object$ranef
+    object.opt <- object$opt
+    vec.pattern <- "10"
+    
+    ## ** extract coefficient
+    out <- list()
+
+    if(any("auc" %in% type)){
+        browser()
+        ggdata <- autoplot(object)$data
+        out$auc <- AUC(x = ggdata[[breakpoint.var]], y = ggdata$estimate, from = interval[1], to = interval[2],
+                       method = "trapezoid", na.rm = TRUE)
+    }
+    if(any("pattern" %in% type)){
+        out$pattern <- vec.pattern
+    }
+    if(any("cv" %in% type)){
+        out$cv <- object.opt$convergence==0
+    }
+    if(any(c("bp","breakpoint") %in% type) || all(type == "all")){
+        out$breakpoint <- table.ranef[,"breakpoint"] + object$estimate["psi"]
+    }
+    if(any(c("plateau") %in% type) || all(type == "all")){
+        out$plateau <- (table.ranef[,"slope"] + object$estimate["beta"])*(table.ranef[,"breakpoint"] + object$estimate["psi"])
+    }
+    if(any(c("slope") %in% type) || all(type == "all")){
+        out$slope <- table.ranef[,"slope"] + object$estimate["beta"]
+    }
+    if(any(c("param") %in% type)){
+        out$param <- object$estimate
+    }
+
+    ## ** output
+    if(simplify && length(out) == 1){
+        out <- out[[1]]
+    }else{
+        out <- do.call(cbind,out)
+        rownames(out) <- object$args$cluster
+    }
+    return(out)
+}
+
 
 ## * coef.mlmbreak (documentation)
 ##' @title Extract Summary Statistics From Multiple Breakpoint Model

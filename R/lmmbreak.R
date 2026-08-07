@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: jul 14 2026 (10:40) 
 ## Version: 
-## Last-Updated: Aug  7 2026 (12:47) 
+## Last-Updated: aug  7 2026 (17:54) 
 ##           By: Brice Ozenne
-##     Update #: 382
+##     Update #: 410
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -77,21 +77,17 @@
 ##' plot(x = RE[,1], y = e.lmm$par.original["psi"] + e.lmm$breakpoint)
 ##' plot(x = e.lmm$moments$time, y = e.lmm$moments$mu) ## not quite right!!!
 ##'
-##' system.time(
-##' e.lmm2 <- lmmbreak(Y~0+bp(X), cluster = "id", data = df.sim, control = list(lower = -1, upper = 1))
-##' )
-##' e.lmm2$par.original
-##' }
 
 
 ## * lmmbreak (code)
 ##' @export
 lmmbreak <- function(formula, data, cluster,
                      start = NULL, transformation = TRUE, se = FALSE,
-                     control = NULL){
+                     control = NULL, trace = TRUE){
 
     ## ** normalize user input
-    options <- lmbreak.options()        
+    options <- lmbreak.options()
+    mycall <- match.call()
 
     ## *** data
     data <- as.data.frame(data)
@@ -180,6 +176,7 @@ lmmbreak <- function(formula, data, cluster,
     if(length(index.NA)>0){
         stop("Dataset contains missing values. \n")
     }
+    data <- data[order(data[[cluster]],data[[var.bp]]),,drop=FALSE]
     
     ## *** find pattern
     pattern <- "10"
@@ -200,7 +197,7 @@ lmmbreak <- function(formula, data, cluster,
     }
 
     if(is.null(start) || length(start)<6){
-
+        if(trace){cat("Initialization using mlmbreak. \n")}
         start.mlmbreak <- mlmbreak(formula, data = data, pattern = "10", trace = 0, cluster = cluster)
         iTable <- model.tables(start.mlmbreak)
         iSlope <- iTable[which(iTable$slope!=0),]
@@ -237,6 +234,7 @@ lmmbreak <- function(formula, data, cluster,
     ##                  indiv = FALSE, transformation = max.bp)
 
     ## ** estimate model parameters
+    if(trace){cat("Use optim to estimate model parameters. \n")}
     res.optim <- stats::optim(
                             par = start.trans,
                             fn = function(theta){
@@ -257,48 +255,57 @@ lmmbreak <- function(formula, data, cluster,
                             }, hessian = se, control = list(reltol = control$tol)
                         )
 
+    out <- list(call = mycall,
+                args = list(response.var = var.response,
+                            breakpoint.var = var.bp,
+                            cluster.var = cluster),
+                data = data,
+                opt = res.optim)
     if(transformation){
-        res.optim$par.original <- c(beta = unname(res.optim$par["beta"]),
-                                    psi = unname(max.bp * stats::plogis(res.optim$par["psi"])),
-                                    tau_uu = unname(exp(res.optim$par["tau_uu"])),
-                                    tau_vv = unname(exp(res.optim$par["tau_vv"])),
-                                    tau_uv = unname(sqrt(exp(res.optim$par["tau_uu"])*exp(res.optim$par["tau_vv"]))*tanh(res.optim$par["tau_uv"])),
-                                    sigma2 = unname(exp(res.optim$par["sigma2"])))
+        out$estimate <- c(beta = unname(res.optim$par["beta"]),
+                          psi = unname(max.bp * stats::plogis(res.optim$par["psi"])),
+                          tau_uu = unname(exp(res.optim$par["tau_uu"])),
+                          tau_vv = unname(exp(res.optim$par["tau_vv"])),
+                          tau_uv = unname(sqrt(exp(res.optim$par["tau_uu"])*exp(res.optim$par["tau_vv"]))*tanh(res.optim$par["tau_uv"])),
+                          sigma2 = unname(exp(res.optim$par["sigma2"])))
     }else{
-        res.optim$par.original <- res.optim$par
+        out$estimate <- res.optim$par
     }
 
     ## ** estimate random breakpoints
+    if(trace){cat("Deduce random effects from the model parameters. \n")}
     Utime <- sort(unique(data[[var.bp]]))
-    res.optim$moments <- .moments.lmmbreak(time = Utime,
-                                           beta = res.optim$par.original["beta"],
-                                           psi = res.optim$par.original["psi"],
-                                           tau_uu = res.optim$par.original["tau_uu"],
-                                           tau_vv = res.optim$par.original["tau_vv"],
-                                           tau_uv = res.optim$par.original["tau_uv"],
-                                           sigma2 = res.optim$par.original["sigma2"])
-    res.optim$moments$time <- Utime
+    Ucluster <- unique(data[[cluster]])
+    out$args$time <- Utime
+    out$args$cluster <- Ucluster
+    out$moments <- .moments.lmmbreak(time = Utime,
+                                     beta = out$estimate["beta"],
+                                     psi = out$estimate["psi"],
+                                     tau_uu = out$estimate["tau_uu"],
+                                     tau_vv = out$estimate["tau_vv"],
+                                     tau_uv = out$estimate["tau_uv"],
+                                     sigma2 = out$estimate["sigma2"])
+    out$moments$time <- Utime
 
     if(all(table(data[[cluster]])==length(Utime))){
         dataW <- stats::reshape(data[c(cluster,var.response,var.bp)], direction = "wide",
                                 idvar = cluster, v.names = var.response, timevar = var.bp)
-        residualsW <- sweep(as.matrix(dataW[,-1]), FUN = "-", STATS = res.optim$moments$mu, MARGIN = 2)
-        ## browser()
+        residualsW <- sweep(as.matrix(dataW[,-1]), FUN = "-", STATS = out$moments$mu, MARGIN = 2)
         
-        res.optim$breakpoint <- as.vector(res.optim$moments$Omega.vY %*% solve(res.optim$moments$Omega.YY) %*% t(residualsW))
+        out$ranef <- cbind(breakpoint = as.vector(out$moments$Omega.vY %*% solve(out$moments$Omega.YY) %*% t(residualsW)),
+                           slope = as.vector(out$moments$Omega.uY %*% solve(out$moments$Omega.YY) %*% t(residualsW)))
 
-        ## plot(Utime,res.optim$moments$mu)
-        ## as.vector(res.optim$moments$Omega.vY %*% solve(res.optim$moments$Omega.YY) %*% (pmin(Utime,2)-res.optim$moments$mu)
-    }else{
-        Ucluster <- unique(data[[cluster]])
+    }else{        
         n.cluster <- length(Ucluster)
-        res.optim$breakpoint <- rep(NA, n.cluster)
+        out$breakpoint <- matrix(NA, nrow = n.cluster, ncol = 2, dimnames = list(NULL, c("breakpoint","slope")))
         for(iId in 1:n.cluster){ ## iId <- 1
             iY <- data[data[[cluster]]==Ucluster[iId],var.response]
             iX <- data[data[[cluster]]==Ucluster[iId],var.bp]
             iIndex.X <- match(iX,Utime)
 
-            res.optim$breakpoint[iId] <- sum(res.optim$moments$Omega.vY[iIndex.X] * (solve(res.optim$moments$Omega.YY[iIndex.X,iIndex.X]) %*% (iY - res.optim$moments$mu[iIndex.X])))
+            out$ranef[iId,"breakpoint"] <- sum(out$moments$Omega.vY[iIndex.X] * (solve(out$moments$Omega.YY[iIndex.X,iIndex.X]) %*% (iY - out$moments$mu[iIndex.X])))
+            out$ranef[iId,"slope"] <- sum(out$moments$Omega.uY[iIndex.X] * (solve(out$moments$Omega.YY[iIndex.X,iIndex.X]) %*% (iY - out$moments$mu[iIndex.X])))
+            
         }
     }
     
@@ -306,7 +313,9 @@ lmmbreak <- function(formula, data, cluster,
     
 
     ## ** export
-    return(res.optim)
+    out$call <- mycall
+    class(out) <- append("lmmbreak",class(out))
+    return(out)
 }
 
 
@@ -323,8 +332,7 @@ lmmbreak <- function(formula, data, cluster,
 ##' psi <- 1.5
 ##' sigma2 <- 1
 ##' Mtau <- matrix(c(1,0.5,0.5,2),2,2)
-##' time <- seq(0,4,by=1)
-##' time.std <- (time-psi)/sqrt(tau)
+##' time <- seq(0,4,by=1/3)
 ##'
 ##' #### theoretical moments ####
 ##' momentsTH <- .moments.lmmbreak(time = time, beta = beta, psi = psi, tau_uu = Mtau, sigma2 = sigma2)
@@ -333,7 +341,7 @@ lmmbreak <- function(formula, data, cluster,
 ##' ranef.uv <- rmvnorm(1e6, mean = rep(0,2), sigma = Mtau)
 ##' ranef.u <- ranef.uv[,1]
 ##' ranef.v <- ranef.uv[,2]
-##' MY <- do.call(cbind,lapply(time, function(t){beta*t - beta * pmax(0,t - psi - ranef.v) - ranef.u * pmax(0,t - psi - ranef.v) + rnorm(NROW(uv), sd = sqrt(sigma2))}))
+##' MY <- do.call(cbind,lapply(time, function(t){beta*t - beta * pmax(0,t - psi - ranef.v) - ranef.u * pmax(0,t - psi - ranef.v) + rnorm(NROW(ranef.uv), sd = sqrt(sigma2))}))
 ##' 
 ##' #### evaluate mean ####
 ##' GS.meanY <- colMeans(MY)
@@ -349,6 +357,9 @@ lmmbreak <- function(formula, data, cluster,
 ##' GS.covVY <- apply(MY, MARGIN = 2, function(iY){cov(iY,ranef.v)})
 ##' rbind(momentsTH$Omega.vY, GS.covVY) ## same
 ##' 
+##' #### evaluate covariance (v,Y) ####
+##' GS.covUY <- apply(MY, MARGIN = 2, function(iY){cov(iY,ranef.u)})
+##' rbind(momentsTH$Omega.uY, GS.covUY) ## same
 .moments.lmmbreak <- function(time, beta, psi, tau_uu, tau_vv, tau_uv, sigma2){
 
     ## ** normalize input
@@ -382,35 +393,28 @@ lmmbreak <- function(formula, data, cluster,
     omega_YY.mean1 <- (beta*(Mtime1 - psi) - tau_uv)*MPhi1 + beta * sqrt(tau_vv)*Mphi1
     omega_YY.mean2 <- (beta*(Mtime2 - psi) - tau_uv)*MPhi2 + beta * sqrt(tau_vv)*Mphi2
 
-    omega_YY.cov1 <-  ((Mtime1-psi)*(Mtime2-psi)+tau_vv)*MPhiMin+(MtimeMax-psi)*sqrt(tau_vv)*MphiMin
-    omega_YY.cov2 <-  -(Mtime1 - psi + Mtime2 - psi) * tau_vv * MPhiMin - 2 * tau_vv^(3/2) * MphiMin
-    omega_YY.cov3 <- (tau_vv * (Mtime1 - psi)*(Mtime2 - psi) + 3 * tau_vv^2)*MPhiMin + tau_vv^2*(2*(MtimeMax - psi)/sqrt(tau_vv) - (MtimeMin - psi)/sqrt(tau_vv))*MphiMin
-    omega_YY.cov <- (beta^2 + tau_uu  - tau_uv^2/tau_vv) * omega_YY.cov1 + (2*beta*tau_uv/tau_vv) * omega_YY.cov2 + (tau_uv^2/tau_vv^2)*omega_YY.cov3
-## browser()
-##     omega_YY.covA1 <- (beta^2 + tau_uu  - tau_uv^2/tau_vv)*((Mtime1-psi)*(Mtime2-psi)+tau_vv)
-##     omega_YY.covA2 <- (2*beta*tau_uv/tau_vv) * (-(Mtime1 - psi + Mtime2 - psi) * tau_vv)
-##     omega_YY.covA3 <- (tau_uv^2/tau_vv^2)*(tau_vv * (Mtime1 - psi)*(Mtime2 - psi) + 3 * tau_vv^2)
-##     omega_YY.covA <- omega_YY.covA1 + omega_YY.covA2 + omega_YY.covA3
+    ## omega_YY.cov1 <-  ((Mtime1-psi)*(Mtime2-psi)+tau_vv)*MPhiMin+(MtimeMax-psi)*sqrt(tau_vv)*MphiMin
+    ## omega_YY.cov2 <-  -(Mtime1 - psi + Mtime2 - psi) * tau_vv * MPhiMin - 2 * tau_vv^(3/2) * MphiMin
+    ## omega_YY.cov3 <- (tau_vv * (Mtime1 - psi)*(Mtime2 - psi) + 3 * tau_vv^2)*MPhiMin + tau_vv^2*(2*(MtimeMax - psi)/sqrt(tau_vv) - (MtimeMin - psi)/sqrt(tau_vv))*MphiMin
+    ## omega_YY.cov <- (beta^2 + tau_uu  - tau_uv^2/tau_vv) * omega_YY.cov1 + (2*beta*tau_uv/tau_vv) * omega_YY.cov2 + (tau_uv^2/tau_vv^2)*omega_YY.cov3
 
-##     omega_YY.covB1 <- (beta^2 + tau_uu  - tau_uv^2/tau_vv)*(MtimeMax-psi)*sqrt(tau_vv)
-##     omega_YY.covB2 <- (2*beta*tau_uv/tau_vv) * (- 2 * tau_vv^(3/2))
-##     omega_YY.covB3 <- (tau_uv^2/tau_vv^2)*tau_vv^2*(2*(MtimeMax - psi)/sqrt(tau_vv) - (MtimeMin - psi)/sqrt(tau_vv))
-##     omega_YY.covB <- omega_YY.covB1 + omega_YY.covB2 + omega_YY.covB3
-
-##     omega_YY.covA <- (beta^2 + tau_uu  - tau_uv^2/tau_vv)*((Mtime1-psi)*(Mtime2-psi)+tau_vv) + (2*beta*tau_uv/tau_vv) * (-(Mtime1 - psi + Mtime2 - psi) * tau_vv) + (tau_uv^2/tau_vv^2)*(tau_vv * (Mtime1 - psi)*(Mtime2 - psi) + 3 * tau_vv^2)
-##     omega_YY.covB <- sqrt(tau_vv)*(beta^2 + tau_uu)*(MtimeMax-psi) + -sqrt(tau_vv)*(4*beta*tau_uv) + tau_uv^2*((MtimeMax - psi)/sqrt(tau_vv) - (MtimeMin - psi)/sqrt(tau_vv))
-
-##     range((MPhiMin * omega_YY.covA + MphiMin * omega_YY.covB) - omega_YY.cov)
+    omega_YY.covA <- (beta^2 + tau_uu)*((Mtime1-psi)*(Mtime2-psi)+tau_vv) - 2 * beta * tau_uv * (Mtime1 - psi + Mtime2 - psi) + 2 * tau_uv^2
+    omega_YY.covB <- sqrt(tau_vv)*((beta^2 + tau_uu)*(MtimeMax-psi) - 4*beta*tau_uv) + tau_uv^2*((MtimeMax - psi)/sqrt(tau_vv) - (MtimeMin - psi)/sqrt(tau_vv))
+    omega_YY.cov <- MPhiMin * omega_YY.covA + MphiMin * omega_YY.covB
 
     omega_YY <- omega_YY.cov - omega_YY.mean1*omega_YY.mean2 + sigma2*diag(1,length(time))
     
     ## *** (v,Y)
     omega_vY <- -((time-psi)*tau_uv-beta*tau_vv)*Phi - 2*tau_uv*sqrt(tau_vv)*phi
 
+    ## *** (u,Y)
+    omega_uY <- (beta*tau_uv - tau_uu*(time-psi))*Phi - sqrt(tau_vv)*(tau_uu+tau_uv^2/tau_vv)*phi
+
     ## ** export
     return(list(mu = mu,
                 Omega.YY = omega_YY,
-                Omega.vY = omega_vY))
+                Omega.vY = omega_vY,
+                Omega.uY = omega_uY))
 }
 
 

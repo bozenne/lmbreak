@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  8 2024 (10:00) 
 ## Version: 
-## Last-Updated: jul 18 2024 (11:32) 
+## Last-Updated: aug  7 2026 (17:28) 
 ##           By: Brice Ozenne
-##     Update #: 55
+##     Update #: 76
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -47,6 +47,30 @@ print.lmbreak <- function(x, digits = options()$digits, continuity = NULL, ...){
     return(invisible(TRUE))
 }
 
+## * print.lmmbreak (code)
+#' @export 
+print.lmmbreak <- function(x, digits = options()$digits, ...){
+
+    ## ** normalize user input
+    ## *** dots
+    dots <- list(...)
+    if(length(dots)>0){
+        stop("Unknown argument(s) \'",paste(names(dots),collapse="\' \'"),"\'. \n")
+    }
+
+    ## *** continuity
+
+    ## ** print
+
+    cat("\t Coefficients: beta=",round(x$estimate["beta"], digits = digits),", psi=",round(x$estimate["psi"], digits = digits),", sigma2=",round(x$estimate["sigma2"], digits = digits),"\n",
+        "\t             : tau(uu, vv, uv)=",paste(round(x$estimate[c("tau_uu","tau_vv","tau_uv")], digits = digits),collapse = ", "),"\n", sep = "")
+    cat("\t Breakpoints : min=", round(min(x$estimate["psi"]+x$ranef[,"breakpoint"]), digits = digits),", max=", round(max(x$estimate["psi"]+x$ranef[,"breakpoint"]), digits = digits),"\n")
+    cat("\t Convergence=", x$opt$convergence==0, ", logLik=",x$opt$value,", iterations=",x$opt$counts["function"],"\n\n",sep="")
+
+    ## ** export
+    return(invisible(TRUE))
+}
+
 ## * print.mlmbreak (code)
 #' @export 
 print.mlmbreak <- function(x, digits = options()$digits-2, ...){
@@ -78,5 +102,7 @@ print.mlmbreak <- function(x, digits = options()$digits-2, ...){
     ## ** export
     return(invisible(TRUE))
 }
+
+
 ##----------------------------------------------------------------------
 ### print.R ends here

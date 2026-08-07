@@ -595,22 +595,22 @@ ggsave(ggFit, filename = file.path("figures","gg-meanFitTraj-mixed.pdf"), width 
 #+RESULTS:
 
 
-
+#+LaTeX: \begin{adjustwidth}{-7em}{-7em}
 #+BEGIN_EXPORT latex
 \begin{align*}
 \omega_{Y_t,Y_{t^{\prime}}} =& \Cov\left((\beta+u_i)(t-\psi-v_i)\Ind[t-\psi-v_i>0], (\beta+u_i)(t^{\prime}-\psi-v_i)\Ind[t^{\prime}-\psi-v_i>0] \right) + \Ind[t=t^{\prime}] \sigma^2 \\
 =& \Esp\left[(\beta+u_i)^2(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0,t^{\prime}-\psi-v_i>0] \right] \\
- & - \Esp\left[(\beta+u_i)(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right]\Esp\left[(\beta+u_i)(t^{\prime}-\psi-v_i)\Ind[t^{\prime}-\psi-v_i>0] \right] + \Ind[t=t^{\prime}] \sigma^2
+ & - \Esp\left[(\beta+u_i)(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right]\Esp\left[(\beta+u_i)(t^{\prime}-\psi-v_i)\Ind[t^{\prime}-\psi-v_i>0] \right] + \Ind[t=t^{\prime}] \sigma^2 \\
+=& \Ind[t=t^{\prime}] \sigma^2 + \Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \left(\beta^2+ \tau_{uu}\right) ((t-\psi)(t^{\prime}-\psi) + \tau_{vv})
+                                                               - 2\beta \tau_{uv} \left(t+t^{\prime}-2\psi\right)
+                                                               + 2 \tau_{vv}^2 \right) \\
+& + \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \sqrt{\tau_{vv}} \left( \left(\beta^2+ \tau_{uu}\right) \left(t^{\prime}-\psi\right) - 4\beta\tau_{uv} \right)
+                                                               + \tau^2_{uv} \Bigl(\frac{t'-\psi}{\sqrt{\tau_{vv}}} - \frac{t-\psi}{\sqrt{\tau_{vv}}} \Bigr)\right) \\
+& \left(\left(\beta (t-\psi) - \tau_{uv} \right)\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) +\beta \sqrt{\tau_{vv}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)\right)
+  \left(\left(\beta (t^{\prime}-\psi) - \tau_{uv} \right)\Phi\left(\frac{t^{\prime}-\psi}{\sqrt{\tau_{vv}}}\right) +\beta \sqrt{\tau_{vv}} \phi\left(\frac{t^{\prime}-\psi}{\sqrt{\tau_{vv}}}\right)\right)
 \end{align*}
 #+END_EXPORT
-where
-#+BEGIN_EXPORT latex
-\begin{align*}
-&\Esp\left[(\beta+u_i)(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] = \left(\beta (t-\psi) - \tau_{uv} \right)\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) +\beta \sqrt{\tau_{vv}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)  \\
-&\Esp\left[(\beta+u_i)^2(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0,t^{\prime}-\psi-v_i>0]\right] = \ldots
-\end{align*}
-#+END_EXPORT
-
+#+LaTeX: \end{adjustwidth}
 
 #+BEGIN_EXPORT latex
 \begin{align*}
@@ -621,6 +621,16 @@ where
 \end{align*}
 #+END_EXPORT
 
+#+LaTeX: \begin{adjustwidth}{-7em}{-7em}
+#+BEGIN_EXPORT latex
+\begin{align*}
+\omega_{u_i,Y_{t}} =& \Cov\left(u_i,-\beta (t-\psi-v_i)\Ind[t-\psi-v_i>0]  - u_i(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right) \\
+=& - \beta \Esp\left[u_i (t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] - \Esp\left[u_i^2(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+=& \beta \tau_{uv} \Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) - \tau_{uu}(t-\psi)\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \sqrt{\tau_{vv}}\left(\tau_{uu}+\frac{\tau^2_{uv}}{\tau_{vv}}\right)\phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \\
+=& \left(\beta \tau_{uv} - \tau_{uu}(t-\psi)\right) \Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) - \sqrt{\tau_{vv}}\left(\tau_{uu}+\frac{\tau^2_{uv}}{\tau_{vv}}\right)\phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)
+\end{align*}
+#+END_EXPORT
+#+LaTeX: \end{adjustwidth}
 
 #+RESULTS:
 
@@ -929,7 +939,7 @@ rbind(sapply(time, function(t){mean(uv[,1]*uv[,2]*(t-psi-uv[,2])*(t-psi-uv[,2]>0
 Integrating by parts and using the previous results one can show that:
 #+BEGIN_EXPORT latex
 \begin{align*}
-\Esp\left[ v_i^4\,\mathbf 1(t-\psi-v_i>0) \right] = \tau_{vv}^2 \left[ 3\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \left\{ \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)^3 + 3 \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right\} \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right]
+\Esp\left[ v_i^4\,\Ind[t-\psi-v_i>0] \right] = \tau_{vv}^2 \left[ 3\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \left\{ \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)^3 + 3 \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right\} \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right]
 \end{align*}
 #+END_EXPORT
 
@@ -963,7 +973,7 @@ Since
 #+BEGIN_EXPORT latex
 \begin{align*}
 \Esp[u_i^2|v_i] &= Var[u_i|v_i] + \Esp[u_i|v_i]^2 \\
-&= \tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}} + \frac{\tau^2_{uv}}{\tau^2_{vv}} v_i \\
+&= \tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}} + \frac{\tau^2_{uv}}{\tau^2_{vv}} v_i^2 \\
 \end{align*}
 #+END_EXPORT
 
@@ -1101,14 +1111,25 @@ All in all:
 &+ \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \left(\beta^2+ \tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}}\right) \left(t^{\prime}-\psi\right)\sqrt{\tau_{vv}}
                                                                - 4\beta\frac{\tau_{uv}}{\tau_{vv}} \tau^{3/2}_{vv}
                                                                + \frac{\tau^2_{uv}}{\tau^2_{vv}} \tau^2_{vv} \Bigl(2 \frac{t'-\psi}{\sqrt{\tau_{vv}}} - \frac{t-\psi}{\sqrt{\tau_{vv}}} \Bigr)\right)  \\
-=& \Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \left(\beta^2+ \tau_{uu}\right) (t-\psi)(t^{\prime}-\psi)
+=& \Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \left(\beta^2+ \tau_{uu}\right) ((t-\psi)(t^{\prime}-\psi) + \tau_{vv})
                                                                - 2\beta \tau_{uv} \left(t+t^{\prime}-2\psi\right)
-                                                               + \tau_{vv}^2 (2 + \beta^2 + \tau_{uu}) \right) \\
+                                                               + 2 \tau_{vv}^2 \right) \\
 &+ \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \sqrt{\tau_{vv}} \left( \left(\beta^2+ \tau_{uu}\right) \left(t^{\prime}-\psi\right) - 4\beta\tau_{uv} \right)
                                                                + \tau^2_{uv} \Bigl(\frac{t'-\psi}{\sqrt{\tau_{vv}}} - \frac{t-\psi}{\sqrt{\tau_{vv}}} \Bigr)\right) 
 \end{align*}
 #+END_EXPORT
 #+LaTeX: \end{adjustwidth}
+
+\bigskip
+
+*** Cov2                                                           :ignore: 
+#+BEGIN_EXPORT latex
+\begin{align*}
+&\Esp\left[u^2_i (t-\psi-v_i)\Ind[t-\psi-v_i>0] \right] = \left(\tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}}\right)\Esp\left[(t-\psi-v_i)\Ind[t-\psi-v_i>0] \right] + \frac{\tau^2_{uv}}{\tau^2_{vv}}\Esp\left[v^2_i (t-\psi-v_i)\Ind[t-\psi-v_i>0] \right] \\
+=& \left(\tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}}\right)\left((t-\psi)\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) +\sqrt{\tau_{vv}}\phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)\right) + \frac{\tau^2_{uv}}{\tau^{2}_{vv}}\tau_{vv}\left((t-\psi)\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)+2\sqrt{\tau_{vv}}\phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}}\right)\right) \\
+=& \tau_{uu}(t-\psi)\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) +\sqrt{\tau_{vv}}\left(\tau_{uu}+\frac{\tau^2_{uv}}{\tau_{vv}}\right)\phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \\
+\end{align*}
+#+END_EXPORT
 
 \clearpage
 

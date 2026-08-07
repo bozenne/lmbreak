@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  5 2024 (15:33) 
 ## Version: 
-## Last-Updated: jul 18 2024 (16:54) 
+## Last-Updated: aug  7 2026 (18:23) 
 ##           By: Brice Ozenne
-##     Update #: 264
+##     Update #: 282
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -214,6 +214,110 @@ autoplot.lmbreak <- function(object, y = NULL, breaks = 25, extrapolate = FALSE,
                 data = newdataA))
 }
 
+
+## * autoplot.lmmbreak (documentation)
+#' @title Graphical Display of the Breakpoint Mixed Model
+#' @description Display the fitted response value as a function of the breakpoint values
+#' @name plot.lmmbreak
+#'
+#' @param object,x [lmbreak] output of \code{\link{lmmbreak}}.
+#' @param breaks [integer or numeric vector] number or vector of points to be used to display the fit.
+#' @param extrapolate [logical] should values before the first or beyond the last observation be displayed?
+#' @param breakpoint [logical] should the breakpoints be displayed?
+#' @param xlim [numeric vector of length 2] range of displayed values for the x-axis (breakpoint variable).
+#' @param ylim [numeric vector of length 2] range of displayed values for the y-axis (response variable).
+#' @param color [character vector of length 2 or 3] colors used to display the observations and the model fit.
+#' @param size [numeric vector of length 2] size of the points representing the observations and size of the points representing the breakpoints.
+#' @param linewidth [numeric] width of the line representing the model fit
+#' @param alpha [numeric] transparency of the points representing the observations. Can be set to 0 to hide the observations and only display the fitted broken lines.
+#' @param scales [character] argument passed to \code{ggplot2::facet_wrap} when displaying covariate specific model fit.
+#' @param title [character] character string to be displayed at the top of the graphical window.
+#' @param ... not used. For compatibility with the generic function.
+#' 
+#' @return A list containing a ggplot2 object (element \code{plot}) and the dataset with the fitted values (element \code{data})
+#' 
+#' @keywords hplot
+#' @export 
+autoplot.lmmbreak <- function(object, breaks = 25, extrapolate = FALSE, breakpoint = TRUE, xlim = NULL, ylim = NULL, 
+                              color = grDevices::palette.colors(3), size = c(1.5,2.5), linewidth = 1, alpha = 1, by = NULL, scales = "fixed", title = NULL, ...){
+
+
+    ## ** extract from model
+    breakpoint.value <- stats::coef(object, type = "breakpoint")
+    breakpoint.var <- object$args$breakpoint.var
+    data <- object$data
+    response.var <- object$args$response.var
+    cluster.var <- object$args$cluster.var
+    Ucluster <- object$args$cluster
+    
+    ## ** check user input
+    ## *** dots
+    dots <- list(...)
+    if(length(dots)>0){
+        stop("Unknown argument(s) \'",paste(names(dots),collapse="\' \'"),"\'. \n")
+    }
+
+    ## *** breaks
+    if(!is.numeric(breaks)){
+        stop("Incorrect argument \'break\': should be numeric. \n")
+    }
+    
+    ## *** xlim
+    if(is.null(xlim)){
+        xlim <- range(data[[breakpoint.var]], na.rm = TRUE)        
+    }else{
+        if(!is.numeric(xlim) || length(xlim)!=2){
+            stop("Argument \'xlim\' should be a numeric vector of length 2. \n")
+        }
+        if(xlim[1]>=xlim[2]){
+            stop("The first element of argument \'xlim\' should be strictly smaller than the second. \n")
+        }
+    }    
+    if(extrapolate==FALSE){
+        xlim.NNA <- range(data[!is.na(data[[response.var]]),breakpoint.var],na.rm=TRUE)
+    }
+
+    ## *** ylim
+    if(is.null(ylim) && ("ylim" %in% names(match.call()) == FALSE)){
+        ylim <- range(data[[response.var]], na.rm = TRUE)
+    }
+
+    ## ** fitted values
+    Mranef <- coef(object, type = "all")
+    df.ranef <- cbind(rownames(Mranef), as.data.frame(Mranef))
+    names(df.ranef) <- c(cluster.var,breakpoint.var,"fit","slope")
+    newdata <- stats::predict(object, keep.newdata = TRUE)
+
+    ## normalize
+    data[[cluster.var]] <- factor(data[[cluster.var]], Ucluster)
+    newdata[[cluster.var]] <- factor(newdata[[cluster.var]], Ucluster)
+    df.ranef[[cluster.var]] <- factor(df.ranef[[cluster.var]], Ucluster)
+
+    ## ** graphical display
+    out <- ggplot2::ggplot()
+    out <- out + ggplot2::geom_point(data = cbind(data, model = "observation"), ggplot2::aes(x = .data[[breakpoint.var]], y = .data[[response.var]], color = .data[[cluster.var]]), alpha = alpha, size = size[1])
+    if(breakpoint && !is.na(size[2])){
+        out <- out + ggplot2::geom_point(data = df.ranef, ggplot2::aes(x = .data[[breakpoint.var]], y = .data[["fit"]], color = .data[[cluster.var]]), size = size[2])
+    }
+    out <- out + ggplot2::geom_line(data = rbind(newdata[c(cluster.var,breakpoint.var,"fit")], df.ranef[c(cluster.var,breakpoint.var,"fit")]),
+                                    ggplot2::aes(x = .data[[breakpoint.var]], y = .data[["fit"]], group = .data[[cluster.var]], color = .data[[cluster.var]]), linewidth = linewidth)
+    if(!is.null(by)){
+        out <- out + ggplot2::facet_wrap(stats::as.formula(paste0("~",paste0(by,collapse="+"))), scales = scales)
+    }
+    if(!is.null(ylim)){
+        out <- out + ggplot2::coord_cartesian(ylim = ylim)
+    }else if(alpha<1e-10 && "ylim" %in% names(match.call()) == FALSE){
+        out <- out + ggplot2::coord_cartesian(ylim = range(newdata[["fit"]]))
+    }
+    if(any(!is.na(title))){
+        out <- out + ggplot2::ggtitle(label = title)
+    }
+    
+    ## ** export
+    return(list(plot = out,
+                data = newdata))
+
+}
 
 ## * autoplot.mlmbreak (documentation)
 #' @title Graphical Display for Multiple Breakpoint Model

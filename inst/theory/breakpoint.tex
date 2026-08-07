@@ -1,4 +1,4 @@
-% Created 2026-08-06 to 18:12
+% Created 2026-08-07 fr 17:02
 % Intended LaTeX compiler: pdflatex
 \documentclass[12pt]{article}
 
@@ -234,10 +234,10 @@ and (1.75,0.4) .. cycle;
 
 \maketitle
 \section{Subject specific, single breakpoint, single slope}
-\label{sec:org2c0bd59}
+\label{sec:orgb36b1a6}
 
 \subsection{Direct optimisation}
-\label{sec:orgb4089c7}
+\label{sec:org5b5bc5c}
 
 Consider a response variable \(Y\) and an explanatory variable \(X\)
 related by:
@@ -277,7 +277,7 @@ smoothness.
 
 \clearpage
 \subsection{Gradient descent}
-\label{sec:org6b42bac}
+\label{sec:org954f995}
 
 One can re-write the residual sum of squares as:
 \begin{align*}
@@ -346,7 +346,7 @@ So the first 'derivative' should solve:
 
 \clearpage
 \subsection{Example}
-\label{sec:org596ae96}
+\label{sec:org1ec4f22}
 
 Simulate some data:
 \begin{lstlisting}[language=r,numbers=none]
@@ -444,10 +444,10 @@ We retrieve the estimate and log-likelihood of \texttt{lmbreak}.
 
 \clearpage
 \section{Mixed model, single breakpoint, single slope}
-\label{sec:orgfaed8ee}
+\label{sec:orge9c75eb}
 
 \subsection{Example}
-\label{sec:orgb499685}
+\label{sec:orgfe39769}
 
 We will consider a dataset of 20 subjects with 25 observations each:
 \begin{lstlisting}[language=r,numbers=none]
@@ -476,13 +476,6 @@ ls.sim <- lapply(1:n.subject, function(iS){ ## iS <- 1
 df.sim <- do.call(rbind,ls.sim)
 \end{lstlisting}
 
-\phantomsection
-\label{}
-\begin{verbatim}
-lmbreak version 0.1.2
-\end{verbatim}
-
-
 \begin{center}
 \includegraphics[trim={0 0 0 0},clip,width=1\textwidth]{./figures/gg-traj-mixed.pdf}
 \end{center}
@@ -490,7 +483,7 @@ lmbreak version 0.1.2
 
 \clearpage
 \subsection{Model}
-\label{sec:orgb3ec052}
+\label{sec:org240d493}
 
 Consider a set of \(n\) subjects each undergoing \(T\) measurements at
 equally spaced timepoints \(1,\ldots,T\) of an outcome variable
@@ -533,9 +526,9 @@ where \(\mu(t,\beta,\psi,u_i,v_i) = \beta t + u_i t\) when \(t \leq
 \psi + v_i\) \newline and \(\mu(t,\beta,\psi,u_i,v_i) = \beta (\psi +
 v_i) + u_i (\psi + v_i)\) otherwise.
 \subsection{Likelihood}
-\label{sec:org23a4766}
+\label{sec:org73bc3c7}
 \subsubsection{Bivariate integral}
-\label{sec:org59f6b8e}
+\label{sec:orgc3f3844}
 
 Introduce \(\Theta =
 (\beta,\psi,\tau_{u,u},\tau_{u,v},\tau_{v,v},\sigma^2)\), we can
@@ -565,8 +558,8 @@ system.time( ## single subject
 \phantomsection
 \label{}
 \begin{verbatim}
-bruger   system forløbet 
- 11.70     0.70    12.51
+  user  system elapsed 
+14.890   0.051  14.943
 \end{verbatim}
 
 
@@ -578,19 +571,19 @@ head(resIntegral2)
 \label{}
 \begin{verbatim}
   integral1 error1 integral2 error2 integral        error    logLik
-1        NA     NA        NA     NA 4.220886 4.167256e-05 1.4400450
-2        NA     NA        NA     NA 4.810385 4.781720e-05 1.5707771
-3        NA     NA        NA     NA 2.947878 2.925916e-05 1.0810858
-4        NA     NA        NA     NA 3.071459 3.067560e-05 1.1221526
-5        NA     NA        NA     NA 2.468231 2.417586e-05 0.9035015
-6        NA     NA        NA     NA 2.181033 2.144690e-05 0.7797984
+1        NA     NA        NA     NA 4.220893 4.216432e-05 1.4400467
+2        NA     NA        NA     NA 4.810369 4.787784e-05 1.5707739
+3        NA     NA        NA     NA 2.947874 2.917486e-05 1.0810841
+4        NA     NA        NA     NA 3.071457 3.029248e-05 1.1221522
+5        NA     NA        NA     NA 2.468231 2.404854e-05 0.9035018
+6        NA     NA        NA     NA 2.181037 2.134372e-05 0.7798003
 \end{verbatim}
 
 
 Since standard optimizers may evaluate the likelihood a large number
 of times this direct approach is not really feasible (too slow).
 \subsubsection{Nested univariate integrals}
-\label{sec:orgd4fc3b1}
+\label{sec:orgddb836d}
 
 To simplify the numerical integration for a bivariate integral to
 univariate integral, we start by splitting second integral depending
@@ -677,8 +670,8 @@ system.time( ## whole dataset
 \phantomsection
 \label{}
 \begin{verbatim}
-bruger   system forløbet 
-  0.14     0.00     0.15
+ user  system elapsed 
+0.281   0.008   0.288
 \end{verbatim}
 
 
@@ -690,12 +683,12 @@ head(resIntegral)
 \label{}
 \begin{verbatim}
   integral1 error1    integral2       error2 integral error    logLik
-1  4.220895      0 1.086702e-88 1.821438e-88 4.220895    NA 1.4400472
-2  4.810386      0 1.005836e-78 1.705596e-78 4.810386    NA 1.5707774
-3  2.947875      0 5.921995e-68 9.665419e-68 2.947875    NA 1.0810846
-4  3.071454      0 1.220746e-61 2.099327e-61 3.071454    NA 1.1221511
-5  2.468229      0 8.763755e-49 1.579133e-48 2.468229    NA 0.9035010
-6  2.181034      0 6.274525e-40 1.146041e-39 2.181034    NA 0.7797989
+1  4.220895      0 9.469505e-89 1.491075e-88 4.220895    NA 1.4400472
+2  4.810386      0 1.014064e-78 1.497659e-78 4.810386    NA 1.5707774
+3  2.947875      0 5.685469e-68 8.170813e-68 2.947875    NA 1.0810846
+4  3.071454      0 1.194986e-61 1.442354e-61 3.071454    NA 1.1221511
+5  2.468229      0 9.316750e-49 1.153407e-48 2.468229    NA 0.9035010
+6  2.181034      0 6.444801e-40 6.883760e-40 2.181034    NA 0.7797989
 \end{verbatim}
 
 
@@ -709,7 +702,7 @@ quantile(resIntegral$logLik[1:NROW(resIntegral2)]-resIntegral2$logLik)
 \label{}
 \begin{verbatim}
            0%           25%           50%           75%          100% 
--1.216900e-04 -8.944430e-07  5.361709e-05  2.663963e-04  3.104343e-03
+-1.546562e-05 -5.680590e-07  6.986122e-05  2.566539e-04  3.016720e-03
 \end{verbatim}
 
 
@@ -722,7 +715,7 @@ sum(resIntegral$logLik)
 \phantomsection
 \label{}
 \begin{verbatim}
-[1] 59.6698
+[1] 59.66666
 \end{verbatim}
 
 
@@ -741,12 +734,12 @@ logLikIntegral
 \phantomsection
 \label{}
 \begin{verbatim}
-  bruger   system forløbet 
-    0.08     0.00     0.08
-[1] 59.6698
+   user  system elapsed 
+  0.082   0.000   0.082
+[1] 59.66666
 \end{verbatim}
 \subsection{Direct optimisation}
-\label{sec:orgeff5241}
+\label{sec:orge36a70a}
 
 One can then use \texttt{optim} to find for the model parameters maximizing the likelihood.
 \begin{itemize}
@@ -764,8 +757,8 @@ system.time(
 \phantomsection
 \label{}
 \begin{verbatim}
-bruger   system forløbet 
-  7.77     0.13     7.98
+ user  system elapsed 
+8.803   0.009   8.818
 \end{verbatim}
 
 
@@ -778,10 +771,10 @@ e.lmm$par.original
 \label{}
 \begin{verbatim}
        beta         psi      tau_uu      tau_vv      tau_uv      sigma2 
-0.990207943 1.955411098 0.010533262 0.039523225 0.009221263 0.005146925
+0.990207943 1.955411094 0.010533262 0.039523223 0.009221263 0.005146925
 \end{verbatim}
 \subsection{Estimating the random effects}
-\label{sec:org530c7ee}
+\label{sec:org52f33cf}
 
 Knowing the model parameters and a vector of outcomes for a specific
 subject, we can evaluate the subject-specific random effect as the
@@ -811,22 +804,32 @@ ggFit <- ggFit + geom_line(data = data.frame(x = e.lmm$moments$time, y = e.lmm$m
 ggFit
 \end{lstlisting}
 
+\phantomsection
+\label{}
+\begin{verbatim}
+Learn more about the underlying theory at https://ggplot2-book.org/
+\end{verbatim}
+
+
 \begin{center}
 \includegraphics[trim={0 0 0 0},clip,width=1\textwidth]{./figures/gg-meanFitTraj-mixed.pdf}
 \end{center}
 
 
+\begin{adjustwidth}{-7em}{-7em}
 \begin{align*}
 \omega_{Y_t,Y_{t^{\prime}}} =& \Cov\left((\beta+u_i)(t-\psi-v_i)\Ind[t-\psi-v_i>0], (\beta+u_i)(t^{\prime}-\psi-v_i)\Ind[t^{\prime}-\psi-v_i>0] \right) + \Ind[t=t^{\prime}] \sigma^2 \\
 =& \Esp\left[(\beta+u_i)^2(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0,t^{\prime}-\psi-v_i>0] \right] \\
- & - \Esp\left[(\beta+u_i)(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right]\Esp\left[(\beta+u_i)(t^{\prime}-\psi-v_i)\Ind[t^{\prime}-\psi-v_i>0] \right] + \Ind[t=t^{\prime}] \sigma^2
+ & - \Esp\left[(\beta+u_i)(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right]\Esp\left[(\beta+u_i)(t^{\prime}-\psi-v_i)\Ind[t^{\prime}-\psi-v_i>0] \right] + \Ind[t=t^{\prime}] \sigma^2 \\
+=& \Ind[t=t^{\prime}] \sigma^2 + \Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \left(\beta^2+ \tau_{uu}\right) ((t-\psi)(t^{\prime}-\psi) + \tau_{vv})
+                                                               - 2\beta \tau_{uv} \left(t+t^{\prime}-2\psi\right)
+                                                               + 2 \tau_{vv}^2 \right) \\
+& + \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \sqrt{\tau_{vv}} \left( \left(\beta^2+ \tau_{uu}\right) \left(t^{\prime}-\psi\right) - 4\beta\tau_{uv} \right)
+                                                               + \tau^2_{uv} \Bigl(\frac{t'-\psi}{\sqrt{\tau_{vv}}} - \frac{t-\psi}{\sqrt{\tau_{vv}}} \Bigr)\right) \\
+& \left(\left(\beta (t-\psi) - \tau_{uv} \right)\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) +\beta \sqrt{\tau_{vv}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)\right)
+  \left(\left(\beta (t^{\prime}-\psi) - \tau_{uv} \right)\Phi\left(\frac{t^{\prime}-\psi}{\sqrt{\tau_{vv}}}\right) +\beta \sqrt{\tau_{vv}} \phi\left(\frac{t^{\prime}-\psi}{\sqrt{\tau_{vv}}}\right)\right)
 \end{align*}
-where
-\begin{align*}
-&\Esp\left[(\beta+u_i)(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] = \left(\beta (t-\psi) - \tau_{uv} \right)\Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) +\beta \sqrt{\tau_{vv}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)  \\
-&\Esp\left[(\beta+u_i)^2(t-\psi-v_i)(t^{\prime}-\psi-v_i)\Ind[t-\psi-v_i>0,t^{\prime}-\psi-v_i>0]\right] = \ldots
-\end{align*}
-
+\end{adjustwidth}
 
 \begin{align*}
 \omega_{v_i,Y_{t}} =& \Cov\left(v_i,-\beta (t-\psi-v_i)\Ind[t-\psi-v_i>0]  - u_i(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right) \\
@@ -835,12 +838,20 @@ where
 =& - \left((t-\psi)\tau_{uv} - \beta \tau_{vv}\right) \Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) - 2\tau_{uv}\sqrt{\tau_{vv}} \phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right)
 \end{align*}
 
+\begin{adjustwidth}{-7em}{-7em}
+\begin{align*}
+\omega_{u_i,Y_{t}} =& \Cov\left(u_i,-\beta (t-\psi-v_i)\Ind[t-\psi-v_i>0]  - u_i(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right) \\
+=& - \beta \Esp\left[u_i (t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] - \Esp\left[u_i^2(t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] \\
+=& \beta \tau_{uv} \Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) - \tau_{uu}(t-\psi)\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \sqrt{\tau_{vv}}\left(\tau_{uu}+\frac{\tau^2_{uv}}{\tau_{vv}}\right)\phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \\
+=& \left(\beta \tau_{uv} - \tau_{uu}(t-\psi)\right) \Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) - \sqrt{\tau_{vv}}\left(\tau_{uu}+\frac{\tau^2_{uv}}{\tau_{vv}}\right)\phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)
+\end{align*}
+\end{adjustwidth}
 
 \clearpage
 
 \appendix
 \section{Mathematical relationship}
-\label{sec:orgd630e08}
+\label{sec:orga49434e}
 
 We denote by
 \begin{align*}
@@ -923,7 +934,7 @@ the constant equals zero, and thus \(I(F)=J(F)\). Hence:
 }
 \end{align*}
 \subsection{Expectations with Gaussian variables}
-\label{sec:org3f8aecd}
+\label{sec:orgb977424}
 
 \begin{align*}
 \Esp\left[\Ind[v_i < t-\psi]\right] &= \int_{-\infty}^{t-\psi} \frac{1}{\sqrt{2\pi \tau_{v,v}}} \exp\left(-\frac{v_i^2}{2\tau_{v,v}}\right)dv_i  = \Phi_{0,\tau_{v,v}}(t-\psi) = \Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) 
@@ -1004,10 +1015,10 @@ So \(\Esp\left[u_i v_i (t-\psi-v_i)\Ind[t-\psi-v_i>0]\right] = \tau_{uv}\left((t
 
 Integrating by parts and using the previous results one can show that:
 \begin{align*}
-\Esp\left[ v_i^4\,\mathbf 1(t-\psi-v_i>0) \right] = \tau_{vv}^2 \left[ 3\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \left\{ \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)^3 + 3 \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right\} \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right]
+\Esp\left[ v_i^4\,\Ind[t-\psi-v_i>0] \right] = \tau_{vv}^2 \left[ 3\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \left\{ \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)^3 + 3 \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right\} \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right]
 \end{align*}
 \subsection{Covariance with Gaussian variables}
-\label{sec:org80267d1}
+\label{sec:org264b578}
 
 From standard results on the bivariate gaussian distribution
 \begin{align*}
@@ -1016,7 +1027,7 @@ From standard results on the bivariate gaussian distribution
 Since
 \begin{align*}
 \Esp[u_i^2|v_i] &= Var[u_i|v_i] + \Esp[u_i|v_i]^2 \\
-&= \tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}} + \frac{\tau^2_{uv}}{\tau^2_{vv}} v_i \\
+&= \tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}} + \frac{\tau^2_{uv}}{\tau^2_{vv}} v_i^2 \\
 \end{align*}
 
 Using that \(\Ind[t-\psi-v_i>0,t^{\prime}-\psi-v_i>0]=\Ind[\min(t,t^{\prime})-\psi-v_i>0]=\Ind[t-\psi-v_i>0]\) when \(t\leq t^{\prime}\):
@@ -1074,17 +1085,25 @@ All in all:
 &+ \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \left(\beta^2+ \tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}}\right) \left(t^{\prime}-\psi\right)\sqrt{\tau_{vv}}
                                                                - 4\beta\frac{\tau_{uv}}{\tau_{vv}} \tau^{3/2}_{vv}
                                                                + \frac{\tau^2_{uv}}{\tau^2_{vv}} \tau^2_{vv} \Bigl(2 \frac{t'-\psi}{\sqrt{\tau_{vv}}} - \frac{t-\psi}{\sqrt{\tau_{vv}}} \Bigr)\right)  \\
-=& \Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \left(\beta^2+ \tau_{uu}\right) (t-\psi)(t^{\prime}-\psi)
+=& \Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \left(\beta^2+ \tau_{uu}\right) ((t-\psi)(t^{\prime}-\psi) + \tau_{vv})
                                                                - 2\beta \tau_{uv} \left(t+t^{\prime}-2\psi\right)
-                                                               + \tau_{vv}^2 (2 + \beta^2 + \tau_{uu}) \right) \\
+                                                               + 2 \tau_{vv}^2 \right) \\
 &+ \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \left( \sqrt{\tau_{vv}} \left( \left(\beta^2+ \tau_{uu}\right) \left(t^{\prime}-\psi\right) - 4\beta\tau_{uv} \right)
                                                                + \tau^2_{uv} \Bigl(\frac{t'-\psi}{\sqrt{\tau_{vv}}} - \frac{t-\psi}{\sqrt{\tau_{vv}}} \Bigr)\right) 
 \end{align*}
 \end{adjustwidth}
 
+\bigskip
+
+\begin{align*}
+&\Esp\left[u^2_i (t-\psi-v_i)\Ind[t-\psi-v_i>0] \right] = \left(\tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}}\right)\Esp\left[(t-\psi-v_i)\Ind[t-\psi-v_i>0] \right] + \frac{\tau^2_{uv}}{\tau^2_{vv}}\Esp\left[v^2_i (t-\psi-v_i)\Ind[t-\psi-v_i>0] \right] \\
+=& \left(\tau_{uu}-\frac{\tau^2_{uv}}{\tau_{vv}}\right)\left((t-\psi)\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) +\sqrt{\tau_{vv}}\phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)\right) + \frac{\tau^2_{uv}}{\tau^{2}_{vv}}\tau_{vv}\left((t-\psi)\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)+2\sqrt{\tau_{vv}}\phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}}\right)\right) \\
+=& \tau_{uu}(t-\psi)\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) +\sqrt{\tau_{vv}}\left(\tau_{uu}+\frac{\tau^2_{uv}}{\tau_{vv}}\right)\phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \\
+\end{align*}
+
 \clearpage
 \section{Extra derivations}
-\label{sec:org46ab9a4}
+\label{sec:orgae690a6}
 
 \subsection{Form the square}
 \label{SM:squareL1}

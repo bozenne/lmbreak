@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: apr 11 2024 (14:16) 
 ## Version: 
-## Last-Updated: Aug  7 2026 (12:15) 
+## Last-Updated: aug  7 2026 (17:29) 
 ##           By: Brice Ozenne
-##     Update #: 133
+##     Update #: 136
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -39,6 +39,25 @@ logLik.lmbreak <- function(object, continuity = NULL, ...){
     }
 
     out <- as.double(stats::logLik(model))
+
+    ## ** export
+    return(out)
+
+}
+
+## * logLik.lmmbreak
+##' @export
+logLik.lmmbreak <- function(object, ...){
+
+    ## ** normalize user input
+    ## *** dots
+    dots <- list(...)
+    if(length(dots)>0){
+        stop("Unknown argument(s) \'",paste(names(dots),collapse="\' \'"),"\'. \n")
+    }
+
+    ## *** continuity
+    out <- object$opt$value
 
     ## ** export
     return(out)
