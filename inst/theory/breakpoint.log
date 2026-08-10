@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (MiKTeX 25.4) (preloaded format=pdflatex 2025.7.9)  7 AUG 2026 17:02
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (MiKTeX 25.4) (preloaded format=pdflatex 2025.7.9)  10 AUG 2026 11:26
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1301,6 +1301,12 @@ LaTeX Warning: Label `' multiply defined.
 
 LaTeX Warning: Label `' multiply defined.
 
+
+LaTeX Warning: Label `' multiply defined.
+
+
+LaTeX Warning: Label `' multiply defined.
+
 )
 \openout1 = `breakpoint.aux'.
 
@@ -1519,7 +1525,7 @@ LaTeX Font Info:    External font `lmex10' loaded for size
 [5
 
 ]
-<./figures/gg-traj-mixed.pdf, id=154, 361.35pt x 180.675pt>
+<./figures/gg-traj-mixed.pdf, id=158, 361.35pt x 180.675pt>
 File: ./figures/gg-traj-mixed.pdf Graphic file (type pdf)
 <use ./figures/gg-traj-mixed.pdf>
 Package pdftex.def Info: ./figures/gg-traj-mixed.pdf  used on input line 480.
@@ -1588,43 +1594,51 @@ Overfull \hbox (164.49765pt too wide) in paragraph at lines 644--644
 
 [10]
 
-LaTeX Font Warning: Font shape `U/stmry/b/n' undefined
-(Font)              using `U/stmry/m/n' instead on input line 781.
-
-
-
 [11]
-<./figures/gg-meanFitTraj-mixed.pdf, id=266, 578.16pt x 289.08pt>
+
+LaTeX Font Warning: Font shape `U/stmry/b/n' undefined
+(Font)              using `U/stmry/m/n' instead on input line 826.
+
+<./figures/gg-meanFitTraj-mixed.pdf, id=277, 578.16pt x 289.08pt>
 File: ./figures/gg-meanFitTraj-mixed.pdf Graphic file (type pdf)
 <use ./figures/gg-meanFitTraj-mixed.pdf>
 Package pdftex.def Info: ./figures/gg-meanFitTraj-mixed.pdf  used on input line
- 815.
+ 855.
 (pdftex.def)             Requested size: 430.00462pt x 215.00095pt.
 
 
-[12 <./figures/gg-meanFitTraj-mixed.pdf>]
+[12]
 
-[13]
-Overfull \hbox (17.77664pt too wide) detected at line 878
+[13 <./figures/gg-meanFitTraj-mixed.pdf>]
+<./figures/gg-meanFitRandom-mixed.pdf, id=306, 505.89pt x 361.35pt>
+File: ./figures/gg-meanFitRandom-mixed.pdf Graphic file (type pdf)
+<use ./figures/gg-meanFitRandom-mixed.pdf>
+Package pdftex.def Info: ./figures/gg-meanFitRandom-mixed.pdf  used on input li
+ne 914.
+(pdftex.def)             Requested size: 430.00462pt x 307.15446pt.
+
+
+[14 <./figures/gg-meanFitRandom-mixed.pdf>]
+Overfull \hbox (17.77664pt too wide) detected at line 947
 []
  []
 
 
 
-[14
+[15
 
 ]
-Overfull \hbox (2.52383pt too wide) detected at line 906
+Overfull \hbox (2.52383pt too wide) detected at line 975
 []
  []
 
 
-Overfull \hbox (13.5248pt too wide) detected at line 913
+Overfull \hbox (13.5248pt too wide) detected at line 982
 []
  []
 
 
-Overfull \hbox (42.88022pt too wide) in paragraph at lines 913--918
+Overfull \hbox (42.88022pt too wide) in paragraph at lines 982--987
 \T1/lmr/m/n/12 Now de-fine $\OML/lmm/m/it/12 J\OT1/lmr/m/n/12 (\OML/lmm/m/it/12
  F\OT1/lmr/m/n/12 ) = [] ^^H  []$ \T1/lmr/m/n/12 whose deriva-tive equals $\OML
 /lmm/m/it/12 J[]\OT1/lmr/m/n/12 (\OML/lmm/m/it/12 F\OT1/lmr/m/n/12 ) = [] \OML/
@@ -1632,52 +1646,52 @@ lmm/m/it/12 ^^^  [] []$\T1/lmr/m/n/12 .
  []
 
 
-Overfull \hbox (19.45506pt too wide) detected at line 947
-[]
- []
-
-
-
-[15]
-Overfull \hbox (63.10954pt too wide) detected at line 981
+Overfull \hbox (19.45506pt too wide) detected at line 1016
 []
  []
 
 
 
 [16]
-Overfull \hbox (71.51126pt too wide) detected at line 1000
-[]
- []
-
-
-Overfull \hbox (84.45485pt too wide) detected at line 1008
+Overfull \hbox (63.10954pt too wide) detected at line 1050
 []
  []
 
 
 
 [17]
-Overfull \hbox (63.34538pt too wide) detected at line 1054
+Overfull \hbox (71.51126pt too wide) detected at line 1069
 []
  []
 
 
-Overfull \hbox (8.0358pt too wide) detected at line 1063
+Overfull \hbox (84.45485pt too wide) detected at line 1077
 []
  []
 
 
 
 [18]
-Overfull \hbox (94.06718pt too wide) detected at line 1102
+Overfull \hbox (63.34538pt too wide) detected at line 1123
+[]
+ []
+
+
+Overfull \hbox (8.0358pt too wide) detected at line 1132
 []
  []
 
 
 
 [19]
-Overfull \hbox (73.65527pt too wide) detected at line 1116
+Overfull \hbox (94.06718pt too wide) detected at line 1171
+[]
+ []
+
+
+
+[20]
+Overfull \hbox (73.65527pt too wide) detected at line 1185
 []
  []
 
@@ -1689,7 +1703,7 @@ Overfull \hbox (73.65527pt too wide) detected at line 1116
 
 
 
-[20
+[21
 
 ] (breakpoint.aux)
  ***********
@@ -1704,16 +1718,16 @@ LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 LaTeX Warning: There were multiply-defined labels.
 
 Package rerunfilecheck Info: File `breakpoint.out' has not changed.
-(rerunfilecheck)             Checksum: 978EFBC12E673A11BCF9E3B3081DB964;3374.
+(rerunfilecheck)             Checksum: 2E42C8E9125ABCBBF86C112C2E12E646;3573.
  ) 
 Here is how much of TeX's memory you used:
- 31235 strings out of 468221
- 562691 string characters out of 5432408
- 1287427 words of memory out of 5000000
- 58967 multiletter control sequences out of 15000+600000
+ 31266 strings out of 468221
+ 563309 string characters out of 5432408
+ 1287485 words of memory out of 5000000
+ 58982 multiletter control sequences out of 15000+600000
  701421 words of font info for 121 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 114i,16n,117p,548b,2109s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 114i,16n,117p,548b,1953s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <C:/Users/hpl802/AppData/Local/Programs/MiKTeX/fonts/type1/public/doublestrok
 e/dsrom12.pfb><C:/Users/hpl802/AppData/Local/Programs/MiKTeX/fonts/type1/public
 /lm/lmbx12.pfb><C:/Users/hpl802/AppData/Local/Programs/MiKTeX/fonts/type1/publi
@@ -1733,9 +1747,9 @@ blic/lm/lmtt10.pfb><C:/Users/hpl802/AppData/Local/Programs/MiKTeX/fonts/type1/p
 ublic/lm/lmtt12.pfb><C:/Users/hpl802/AppData/Local/Programs/MiKTeX/fonts/type1/
 public/amsfonts/symbols/msam10.pfb><C:/Users/hpl802/AppData/Local/Programs/MiKT
 eX/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
-Output written on breakpoint.pdf (20 pages, 413545 bytes).
+Output written on breakpoint.pdf (21 pages, 508440 bytes).
 PDF statistics:
- 440 PDF objects out of 1000 (max. 8388607)
- 154 named destinations out of 1000 (max. 500000)
- 193 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 473 PDF objects out of 1000 (max. 8388607)
+ 170 named destinations out of 1000 (max. 500000)
+ 212 words of extra memory for PDF output out of 10000 (max. 10000000)
 

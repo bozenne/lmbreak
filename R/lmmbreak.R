@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: jul 14 2026 (10:40) 
 ## Version: 
-## Last-Updated: aug  7 2026 (17:54) 
+## Last-Updated: aug 10 2026 (10:59) 
 ##           By: Brice Ozenne
-##     Update #: 410
+##     Update #: 437
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -31,10 +31,11 @@
 ##' @param se [logical] should standard errors for the fixed effects be output. Obtained via the \code{hessian} argument in \code{stats::optim}.
 ##' @param control [list] settings for the optimizer: \itemize{
 ##' \item lower, upper: limit for the domain when performing numerical integration. Passed to \code{stats::integrate}.
-##' \item tol: relative convergence tolerance. When reached the optimizer decides that further improvement in the objective function is too small to be worth continuing.
-##' Passed to the element \code{reltol} of the \code{control} argument in \code{stats::optim}.
+##' \item reltol: relative convergence tolerance. When reached the optimizer decides that further improvement in the objective function is too small to be worth continuing.
+##' Passed to the \code{control} argument in \code{stats::optim}.
 ##' }
-##' 
+##' @param trace [logical] should the step that is being executed by the function be displayed in the console.
+##' Use \code{control=list(trace=TRUE)} to monitor the optimization process.
 ##' 
 ##' @details
 ##' \strong{formula}: \code{Y~0+bp(X, pattern = "10")} indicates a one breakpoint model with a plateau constrains (one slope).
@@ -71,13 +72,19 @@
 ##' #### lmm with breakpoint ####
 ##' \dontrun{
 ##' system.time(
-##' e.lmm <- lmmbreak(Y~0+bp(X), cluster = "id", data = df.sim)
-##' )
-##' e.lmm$par.original
-##' plot(x = RE[,1], y = e.lmm$par.original["psi"] + e.lmm$breakpoint)
-##' plot(x = e.lmm$moments$time, y = e.lmm$moments$mu) ## not quite right!!!
-##'
-
+##' e.lmm <- lmmbreak(Y~0+bp(X), cluster = "id", data = df.sim, se = TRUE)
+##' ) ## 25 seconds
+##' 
+##' e.lmm
+##' coef(e.lmm) 
+##' model.tables(e.lmm)
+##' plot(e.lmm, alpha = 0.25)
+##' plot(e.lmm, by = "id", alpha = 0.25)
+##' ## strange fit for subject 44
+##' plot(e.lmm2, by = "id", alpha = 0.25, subset = 43:46, ylim = c(0,4)) 
+##' ## non-positive definite hessian
+##' model.tables(e.lmm2)
+##' }
 
 ## * lmmbreak (code)
 ##' @export
@@ -153,22 +160,34 @@ lmmbreak <- function(formula, data, cluster,
     ## range.response <- colMeans(do.call(rbind,tapply(data[[var.response]],data[[cluster]],range, simplify = FALSE)))
 
     ## *** control
-    valid.control.names <- c("tol","lower","upper")
     if(!is.null(control)){
-
         if(!is.list(control)){
             stop("Argument \'control\' should be a list. \n")
         }
         if(is.null(names(control))){
             stop("Argument \'control\' should be a list with names. \n")
         }
-        if(any(names(control) %in% valid.control.names == FALSE)){
-            stop("Incorrect names in argument \'control\': \"",paste(setdiff(names(control),valid.control.names),collapse="\", \""),"\". \n",
-                 "Valid names: \"",paste(valid.control.names,collapse="\", \""),"\".\n")
-        }        
+
+        if(is.null(control$reltol)){
+            control$reltol <- 1e-3
+        }
+        if(!is.null(control$lower)){
+            lower <- control$lower
+            control$lower <- NULL
+        }else{
+            lower <- -Inf
+        }
+        if(!is.null(control$upper)){
+            upper <- control$upper
+            control$upper <- NULL
+        }else{
+            upper <- Inf
+        }
+    }else{
+        lower <- -Inf
+        upper <- Inf
+        control <- list(reltol = 1e-3)
     }
-    ## set default when not user-specified
-    control[setdiff(valid.control.names,names(control))] <- list(tol = 1e-3, lower = -Inf, upper = Inf)[setdiff(valid.control.names,names(control))]
 
     ## ** prepare
     ## *** data
@@ -238,22 +257,15 @@ lmmbreak <- function(formula, data, cluster,
     res.optim <- stats::optim(
                             par = start.trans,
                             fn = function(theta){
-                                iOut <- try(.logLik.lmmbreak(Y = data[[var.response]], t = data[[var.bp]],
+                                iOut <- .logLik.lmmbreak(Y = data[[var.response]], t = data[[var.bp]],
                                                              beta = theta["beta"], psi = theta["psi"],
                                                              tau_uu = theta["tau_uu"],
                                                              tau_uv = theta["tau_uv"],
                                                              tau_vv = theta["tau_vv"],
                                                              sigma2 = theta["sigma2"],
-                                                             indiv = FALSE, lower = control$lower, upper = control$upper, transformation = transformation*max.bp), silent = TRUE)
-                                if(inherits(iOut,"try-error")){
-                                    cat("ERROR: ",paste(theta[c("beta","psi","tau_uu","tau_uv","tau_vv","sigma2")], collapse=", "))
-                                    return(Inf) ## optim is minimizing
-                                }else{
+                                                         indiv = FALSE, lower = lower, upper = upper, transformation = transformation*max.bp, integration = "univariate-fast")
                                     return(-iOut) ## optim is minimizing
-                                }
-                                
-                            }, hessian = se, control = list(reltol = control$tol)
-                        )
+                            }, hessian = se, control = control)
 
     out <- list(call = mycall,
                 args = list(response.var = var.response,
@@ -278,6 +290,7 @@ lmmbreak <- function(formula, data, cluster,
     Ucluster <- unique(data[[cluster]])
     out$args$time <- Utime
     out$args$cluster <- Ucluster
+    out$args$transform <- transformation*max.bp
     out$moments <- .moments.lmmbreak(time = Utime,
                                      beta = out$estimate["beta"],
                                      psi = out$estimate["psi"],

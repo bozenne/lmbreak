@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  6 2024 (12:23) 
 ## Version: 
-## Last-Updated: aug  7 2026 (18:14) 
+## Last-Updated: aug 10 2026 (10:57) 
 ##           By: Brice Ozenne
-##     Update #: 183
+##     Update #: 184
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -192,7 +192,7 @@ coef.lmbreak <- function(object, type = "breakpoint", interval, continuity = NUL
 ##'  
 ##' @keywords methods
 ##' @export
-coef.lmmbreak <- function(object, type = "all", interval, continuity = NULL, simplify = TRUE, ...){
+coef.lmmbreak <- function(object, type = "all", interval, simplify = TRUE, ...){
 
 
     ## ** normalize user input

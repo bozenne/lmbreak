@@ -11,7 +11,8 @@ lmmbreak(
   start = NULL,
   transformation = TRUE,
   se = FALSE,
-  control = NULL
+  control = NULL,
+  trace = TRUE
 )
 }
 \arguments{
@@ -30,9 +31,12 @@ with an argument pattern specifying the number of breakpoints and possible const
 
 \item{control}{[list] settings for the optimizer: \itemize{
 \item lower, upper: limit for the domain when performing numerical integration. Passed to \code{stats::integrate}.
-\item tol: relative convergence tolerance. When reached the optimizer decides that further improvement in the objective function is too small to be worth continuing.
-Passed to the element \code{reltol} of the \code{control} argument in \code{stats::optim}.
+\item reltol: relative convergence tolerance. When reached the optimizer decides that further improvement in the objective function is too small to be worth continuing.
+Passed to the \code{control} argument in \code{stats::optim}.
 }}
+
+\item{trace}{[logical] should the step that is being executed by the function be displayed in the console.
+Use \code{control=list(trace=TRUE)} to monitor the optimization process.}
 }
 \description{
 Fit a linear mixed model with breakpoints.
@@ -72,15 +76,17 @@ df.sim <- do.call(rbind,ls.sim)
 #### lmm with breakpoint ####
 \dontrun{
 system.time(
-e.lmm <- lmmbreak(Y~0+bp(X), cluster = "id", data = df.sim)
-)
-e.lmm$par.original
-plot(x = RE[,1], y = e.lmm$par.original["psi"] + e.lmm$breakpoint)
-plot(x = e.lmm$moments$time, y = e.lmm$moments$mu) ## not quite right!!!
+e.lmm <- lmmbreak(Y~0+bp(X), cluster = "id", data = df.sim, se = TRUE)
+) ## 25 seconds
 
-system.time(
-e.lmm2 <- lmmbreak(Y~0+bp(X), cluster = "id", data = df.sim, control = list(lower = -1, upper = 1))
-)
-e.lmm2$par.original
+e.lmm
+coef(e.lmm) 
+model.tables(e.lmm)
+plot(e.lmm, alpha = 0.25)
+plot(e.lmm, by = "id", alpha = 0.25)
+## strange fit for subject 44
+plot(e.lmm2, by = "id", alpha = 0.25, subset = 43:46, ylim = c(0,4)) 
+## non-positive definite hessian
+model.tables(e.lmm2)
 }
 }

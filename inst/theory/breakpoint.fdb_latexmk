@@ -1,5 +1,5 @@
 # Fdb version 4
-["pdflatex"] 1786114971.29397 "c:/Users/hpl802/Documents/Github/lmbreak/inst/theory/breakpoint.tex" "breakpoint.pdf" "breakpoint" 1786114973.25793 0
+["pdflatex"] 1786354013.18786 "c:/Users/hpl802/Documents/Github/lmbreak/inst/theory/breakpoint.tex" "breakpoint.pdf" "breakpoint" 1786354015.30405 0
   "C:/Users/hpl802/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map" 1780905037 96941 ad57431e7715ccebfbfbf77c9c1c48cb ""
   "C:/Users/hpl802/AppData/Local/MiKTeX/fonts/tfm/public/stmaryrd/stmary10.tfm" 1752479638 848 f478e0761563bbc369eca609a1741348 ""
   "C:/Users/hpl802/AppData/Local/MiKTeX/fonts/tfm/public/stmaryrd/stmary6.tfm" 1752479641 848 068dd119e13b75777e62821af7d4f2a6 ""
@@ -270,10 +270,11 @@
   "C:/Users/hpl802/AppData/Local/Programs/MiKTeX/tex/latex/xstring/xstring.sty" 1693735632 123 a302f2c651a95033260db60e51527ae8 ""
   "C:/Users/hpl802/AppData/Local/Programs/MiKTeX/tex/latex/zref/zref-abspage.sty" 1750428951 2269 2de6c7a5fd634dfef00a960544463a38 ""
   "C:/Users/hpl802/AppData/Local/Programs/MiKTeX/tex/latex/zref/zref-base.sty" 1750428951 20785 198a9cb2e04238d92c320d0d9edbd76a ""
-  "breakpoint.aux" 1786114972 5056 a4074eb898539467510c635537647ad6 "pdflatex"
-  "breakpoint.out" 1786114972 3374 978efbc12e673a11bcf9e3b3081db964 "pdflatex"
-  "breakpoint.tex" 1786114968 52399 a0d6653d8a701497a591ff8e503489c5 ""
-  "c:/Users/hpl802/Documents/Github/lmbreak/inst/theory/breakpoint.tex" 1786114968 52399 a0d6653d8a701497a591ff8e503489c5 ""
+  "breakpoint.aux" 1786354014 5407 0f461f5a3803a713c144b6e2f44c67da "pdflatex"
+  "breakpoint.out" 1786354014 3573 2e42c8e9125abcbbf86c112c2e12e646 "pdflatex"
+  "breakpoint.tex" 1786354009 54603 cbdc239dae30be8f68718596bfdbf171 ""
+  "c:/Users/hpl802/Documents/Github/lmbreak/inst/theory/breakpoint.tex" 1786354009 54603 cbdc239dae30be8f68718596bfdbf171 ""
+  "figures/gg-meanFitRandom-mixed.pdf" 1786353979 88620 6a0d225aec8288e65fcf76cb9615bc52 ""
   "figures/gg-meanFitTraj-mixed.pdf" 1786031255 9962 ea76f505001f4cd210928752dac2bdc9 ""
   "figures/gg-traj-mixed.pdf" 1783959038 33701 aa1a951201428b1b108d07e837ef2122 ""
   (generated)

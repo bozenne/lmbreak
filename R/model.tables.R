@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: apr  9 2024 (11:38) 
 ## Version: 
-## Last-Updated: jul 18 2024 (16:53) 
+## Last-Updated: aug 10 2026 (11:19) 
 ##           By: Brice Ozenne
-##     Update #: 46
+##     Update #: 68
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -45,6 +45,54 @@ model.tables.lmbreak <- function(x, continuity = NULL, ...){
     return(out)
 
 }
+
+## * model.tables.lmmbreak
+##' @title Extract Key Summary Statistics From Breakpoint Mixed Model
+##' @description Extract key summary statistics from the breakpoint mixed model
+##'
+##' @param x output of \code{\link{lmmbreak}}
+##' @param ... Not used. For compatibility with the generic method.
+##' 
+##' @keywords methods
+##' @export
+model.tables.lmmbreak <- function(x, ...){
+
+    ## ** normalize user input
+    dots <- list(...)
+    if(length(dots)>0){
+        stop("Unknown argument(s) \'",paste(names(dots),collapse="\' \'"),"\'. \n")
+    }
+    transform <- x$args$transform
+
+    ## ** extract
+    allcoef <- coef(x, type = "param")
+    out <- data.frame(estimate = allcoef)
+    rownames(out) <- names(allcoef)
+    
+    hessian <- x$opt$hessian
+    if(any(eigen(hessian)$values<=0)){
+        warning("Hessian is not positive definite. \n",
+                "Estimated standard errors may not be reliable. \n")
+    }
+    information <- solve(hessian)
+    
+    out$se <- sqrt(diag(information))
+    out$lower <- x$opt$par + stats::qnorm(0.025)*out$se
+    out$upper <- x$opt$par + stats::qnorm(0.975)*out$se
+    out$p.value <- ifelse(names(allcoef)=="beta",2*(1-stats::pnorm(abs(x$opt$par/out$se))),NA)
+    if(transform>0){
+        out["psi",c("lower","upper")] <- transform * stats::plogis(c(out["psi","lower"],out["psi","upper"]))
+        out["tau_uu",c("lower","upper")] <- exp(out["tau_uu",c("lower","upper")])
+        out["tau_uv",c("lower","upper")] <- exp(out["tau_uv",c("lower","upper")])
+        out["tau_uv",c("lower","upper")] <- NA
+        out["sigma2",c("lower","upper")] <- exp(out["sigma2",c("lower","upper")])
+    }
+    
+    ## ** export
+    return(out)
+
+}
+
 
 ## * model.tables.mlmbreak
 ##' @title Extract Key Summary Statistics From Multiple Breakpoint Model

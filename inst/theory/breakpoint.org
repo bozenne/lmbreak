@@ -346,8 +346,8 @@ system.time( ## single subject
 #+END_SRC
 
 #+RESULTS:
-:    user  system elapsed 
-:  14.890   0.051  14.943
+:   bruger   system forløbet 
+:    12.24     0.72    13.11
 
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
 head(resIntegral2)
@@ -469,8 +469,8 @@ system.time( ## whole dataset
 #+END_SRC
 
 #+RESULTS:
-:    user  system elapsed 
-:   0.281   0.008   0.288
+:   bruger   system forløbet 
+:     0.13     0.00     0.14
 
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
 head(resIntegral)
@@ -517,8 +517,8 @@ logLikIntegral
 #+END_SRC
 
 #+RESULTS:
-:    user  system elapsed 
-:   0.082   0.000   0.082
+:   bruger   system forløbet 
+:     0.06     0.01     0.07
 : [1] 59.66666
 
 ** Direct optimisation
@@ -535,17 +535,54 @@ system.time(
 #+END_SRC
 
 #+RESULTS:
-:    user  system elapsed 
-:   8.803   0.009   8.818
+: Initialization using mlmbreak. 
+: Use optim to estimate model parameters. 
+: Deduce random effects from the model parameters. 
+:   bruger   system forløbet 
+:     8.17     0.21     8.58
 
 After back-transformation we obtain the following estimates:
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
-e.lmm$par.original
+coef(e.lmm, type = "param")
 #+END_SRC
 
 #+RESULTS:
 :        beta         psi      tau_uu      tau_vv      tau_uv      sigma2 
-: 0.990207943 1.955411094 0.010533262 0.039523223 0.009221263 0.005146925
+: 0.990207943 1.955411098 0.010533262 0.039523225 0.009221263 0.005146925
+
+** Estimating standard errors
+
+It is possible to use numerical differentiation to obtain the hessian:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+system.time(
+  e.lmmH <- lmmbreak(Y~0+bp(X), cluster = "id", data = df.sim, se = TRUE)
+)
+#+END_SRC
+
+#+RESULTS:
+: Initialization using mlmbreak. 
+: Use optim to estimate model parameters. 
+: Deduce random effects from the model parameters. 
+:   bruger   system forløbet 
+:    19.15     0.11    19.31
+
+One can then invert the hessian, and take the square root of the
+diagonal elements to deduce the standard errors:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+model.tables(e.lmmH)
+#+END_SRC
+
+#+RESULTS:
+:           estimate          se       lower       upper p.value
+: beta   0.990088249 0.004579215 0.981113153 0.999063345       0
+: psi    1.955738354 0.007540243 1.940969671 1.970511868      NA
+: tau_uu 0.010532852 0.093611980 0.008767248 0.012654024      NA
+: tau_vv 0.039561506 0.099043812 0.293024431 0.681269040      NA
+: tau_uv 0.009225687 0.089111851          NA          NA      NA
+: sigma2 0.005146449 0.099621464 0.004233599 0.006256128      NA
+
+However in some example the hessian was not estimated to be positive
+definite, leading to difficulty in obtaining standard errors.
 
 ** Estimating the random effects
 
@@ -576,13 +613,14 @@ library(ggplot2)
 ggFit <- ggplot()
 ggFit <- ggFit + geom_line(data = df.sim,
                            mapping = aes(x = X, y = Y, group = id))
-ggFit <- ggFit + geom_line(data = data.frame(x = e.lmm$moments$time, y = e.lmm$moments$mu),
-                           mapping = aes(x = x, y = y), color = "red", linewidth = 2)
+ggFit <- ggFit + geom_line(data = data.frame(x = e.lmm$moments$time,
+                                             y = e.lmm$moments$mu),
+                           mapping = aes(x = x, y = y), color = "red",
+                           linewidth = 2)
 ggFit
 #+END_SRC
 
 #+RESULTS:
-: Learn more about the underlying theory at https://ggplot2-book.org/
 
 #+BEGIN_SRC R :exports none :results output :session *R* :cache no
 ggsave(ggFit, filename = file.path("figures","gg-meanFitTraj-mixed.pdf"), width = 8, height = 4)
@@ -634,12 +672,41 @@ ggsave(ggFit, filename = file.path("figures","gg-meanFitTraj-mixed.pdf"), width 
 
 #+RESULTS:
 
+One can then combine these formula to estimate the random effects:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+head(coef(e.lmm))
+#+END_SRC
+
+#+RESULTS:
+:   breakpoint  plateau     slope
+: 1   2.041871 2.095428 1.0262297
+: 2   1.478436 1.383768 0.9359675
+: 3   2.162109 2.130461 0.9853624
+: 4   1.647249 1.731448 1.0511154
+: 5   1.475091 1.416254 0.9601129
+: 6   2.492391 2.445015 0.9809915
+
+and display the corresponding fit:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+plot(e.lmm, by = "id")
+#+END_SRC
+
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+ggsave(autoplot(e.lmm, by = "id")$plot, filename = file.path("figures","gg-meanFitRandom-mixed.pdf"), width = 7, height = 5)
+#+END_SRC
+
+#+RESULTS:
+
+#+ATTR_LaTeX: :width 1\textwidth :options trim={0 0 0 0},clip :placement [!h]
+[[./figures/gg-meanFitRandom-mixed.pdf]]
+
+
 
 \clearpage
 
 \appendix
 
-* Mathematical relationship
+* Mathematical relationships
 
 We denote by
 #+BEGIN_EXPORT latex

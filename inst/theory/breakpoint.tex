@@ -1,4 +1,4 @@
-% Created 2026-08-07 fr 17:02
+% Created 2026-08-10 ma 11:26
 % Intended LaTeX compiler: pdflatex
 \documentclass[12pt]{article}
 
@@ -234,10 +234,10 @@ and (1.75,0.4) .. cycle;
 
 \maketitle
 \section{Subject specific, single breakpoint, single slope}
-\label{sec:orgb36b1a6}
+\label{sec:org18a45c3}
 
 \subsection{Direct optimisation}
-\label{sec:org5b5bc5c}
+\label{sec:org21fa9d3}
 
 Consider a response variable \(Y\) and an explanatory variable \(X\)
 related by:
@@ -277,7 +277,7 @@ smoothness.
 
 \clearpage
 \subsection{Gradient descent}
-\label{sec:org954f995}
+\label{sec:org9fda480}
 
 One can re-write the residual sum of squares as:
 \begin{align*}
@@ -346,7 +346,7 @@ So the first 'derivative' should solve:
 
 \clearpage
 \subsection{Example}
-\label{sec:org1ec4f22}
+\label{sec:org0b74f79}
 
 Simulate some data:
 \begin{lstlisting}[language=r,numbers=none]
@@ -444,10 +444,10 @@ We retrieve the estimate and log-likelihood of \texttt{lmbreak}.
 
 \clearpage
 \section{Mixed model, single breakpoint, single slope}
-\label{sec:orge9c75eb}
+\label{sec:orgd95ed50}
 
 \subsection{Example}
-\label{sec:orgfe39769}
+\label{sec:orgf454cb1}
 
 We will consider a dataset of 20 subjects with 25 observations each:
 \begin{lstlisting}[language=r,numbers=none]
@@ -483,7 +483,7 @@ df.sim <- do.call(rbind,ls.sim)
 
 \clearpage
 \subsection{Model}
-\label{sec:org240d493}
+\label{sec:org5ad6655}
 
 Consider a set of \(n\) subjects each undergoing \(T\) measurements at
 equally spaced timepoints \(1,\ldots,T\) of an outcome variable
@@ -526,9 +526,9 @@ where \(\mu(t,\beta,\psi,u_i,v_i) = \beta t + u_i t\) when \(t \leq
 \psi + v_i\) \newline and \(\mu(t,\beta,\psi,u_i,v_i) = \beta (\psi +
 v_i) + u_i (\psi + v_i)\) otherwise.
 \subsection{Likelihood}
-\label{sec:org73bc3c7}
+\label{sec:org1092a44}
 \subsubsection{Bivariate integral}
-\label{sec:orgc3f3844}
+\label{sec:orgfeeb7f2}
 
 Introduce \(\Theta =
 (\beta,\psi,\tau_{u,u},\tau_{u,v},\tau_{v,v},\sigma^2)\), we can
@@ -558,8 +558,8 @@ system.time( ## single subject
 \phantomsection
 \label{}
 \begin{verbatim}
-  user  system elapsed 
-14.890   0.051  14.943
+bruger   system forløbet 
+ 12.24     0.72    13.11
 \end{verbatim}
 
 
@@ -583,7 +583,7 @@ head(resIntegral2)
 Since standard optimizers may evaluate the likelihood a large number
 of times this direct approach is not really feasible (too slow).
 \subsubsection{Nested univariate integrals}
-\label{sec:orgddb836d}
+\label{sec:orga0a4638}
 
 To simplify the numerical integration for a bivariate integral to
 univariate integral, we start by splitting second integral depending
@@ -670,8 +670,8 @@ system.time( ## whole dataset
 \phantomsection
 \label{}
 \begin{verbatim}
- user  system elapsed 
-0.281   0.008   0.288
+bruger   system forløbet 
+  0.13     0.00     0.14
 \end{verbatim}
 
 
@@ -734,12 +734,12 @@ logLikIntegral
 \phantomsection
 \label{}
 \begin{verbatim}
-   user  system elapsed 
-  0.082   0.000   0.082
+  bruger   system forløbet 
+    0.06     0.01     0.07
 [1] 59.66666
 \end{verbatim}
 \subsection{Direct optimisation}
-\label{sec:orge36a70a}
+\label{sec:orgea21b0b}
 
 One can then use \texttt{optim} to find for the model parameters maximizing the likelihood.
 \begin{itemize}
@@ -757,24 +757,69 @@ system.time(
 \phantomsection
 \label{}
 \begin{verbatim}
- user  system elapsed 
-8.803   0.009   8.818
+Initialization using mlmbreak. 
+Use optim to estimate model parameters. 
+Deduce random effects from the model parameters. 
+  bruger   system forløbet 
+    8.17     0.21     8.58
 \end{verbatim}
 
 
 After back-transformation we obtain the following estimates:
 \begin{lstlisting}[language=r,numbers=none]
-e.lmm$par.original
+coef(e.lmm, type = "param")
 \end{lstlisting}
 
 \phantomsection
 \label{}
 \begin{verbatim}
        beta         psi      tau_uu      tau_vv      tau_uv      sigma2 
-0.990207943 1.955411094 0.010533262 0.039523223 0.009221263 0.005146925
+0.990207943 1.955411098 0.010533262 0.039523225 0.009221263 0.005146925
 \end{verbatim}
+\subsection{Estimating standard errors}
+\label{sec:org17ed7a4}
+
+It is possible to use numerical differentiation to obtain the hessian:
+\begin{lstlisting}[language=r,numbers=none]
+system.time(
+  e.lmmH <- lmmbreak(Y~0+bp(X), cluster = "id", data = df.sim, se = TRUE)
+)
+\end{lstlisting}
+
+\phantomsection
+\label{}
+\begin{verbatim}
+Initialization using mlmbreak. 
+Use optim to estimate model parameters. 
+Deduce random effects from the model parameters. 
+  bruger   system forløbet 
+   19.15     0.11    19.31
+\end{verbatim}
+
+
+One can then invert the hessian, and take the square root of the
+diagonal elements to deduce the standard errors:
+\begin{lstlisting}[language=r,numbers=none]
+model.tables(e.lmmH)
+\end{lstlisting}
+
+\phantomsection
+\label{}
+\begin{verbatim}
+          estimate          se       lower       upper p.value
+beta   0.990088249 0.004579215 0.981113153 0.999063345       0
+psi    1.955738354 0.007540243 1.940969671 1.970511868      NA
+tau_uu 0.010532852 0.093611980 0.008767248 0.012654024      NA
+tau_vv 0.039561506 0.099043812 0.293024431 0.681269040      NA
+tau_uv 0.009225687 0.089111851          NA          NA      NA
+sigma2 0.005146449 0.099621464 0.004233599 0.006256128      NA
+\end{verbatim}
+
+
+However in some example the hessian was not estimated to be positive
+definite, leading to difficulty in obtaining standard errors.
 \subsection{Estimating the random effects}
-\label{sec:org52f33cf}
+\label{sec:orgbd55279}
 
 Knowing the model parameters and a vector of outcomes for a specific
 subject, we can evaluate the subject-specific random effect as the
@@ -799,17 +844,12 @@ library(ggplot2)
 ggFit <- ggplot()
 ggFit <- ggFit + geom_line(data = df.sim,
                            mapping = aes(x = X, y = Y, group = id))
-ggFit <- ggFit + geom_line(data = data.frame(x = e.lmm$moments$time, y = e.lmm$moments$mu),
-                           mapping = aes(x = x, y = y), color = "red", linewidth = 2)
+ggFit <- ggFit + geom_line(data = data.frame(x = e.lmm$moments$time,
+                                             y = e.lmm$moments$mu),
+                           mapping = aes(x = x, y = y), color = "red",
+                           linewidth = 2)
 ggFit
 \end{lstlisting}
-
-\phantomsection
-\label{}
-\begin{verbatim}
-Learn more about the underlying theory at https://ggplot2-book.org/
-\end{verbatim}
-
 
 \begin{center}
 \includegraphics[trim={0 0 0 0},clip,width=1\textwidth]{./figures/gg-meanFitTraj-mixed.pdf}
@@ -847,11 +887,40 @@ Learn more about the underlying theory at https://ggplot2-book.org/
 \end{align*}
 \end{adjustwidth}
 
+One can then combine these formula to estimate the random effects:
+\begin{lstlisting}[language=r,numbers=none]
+head(coef(e.lmm))
+\end{lstlisting}
+
+\phantomsection
+\label{}
+\begin{verbatim}
+  breakpoint  plateau     slope
+1   2.041871 2.095428 1.0262297
+2   1.478436 1.383768 0.9359675
+3   2.162109 2.130461 0.9853624
+4   1.647249 1.731448 1.0511154
+5   1.475091 1.416254 0.9601129
+6   2.492391 2.445015 0.9809915
+\end{verbatim}
+
+
+and display the corresponding fit:
+\begin{lstlisting}[language=r,numbers=none]
+plot(e.lmm, by = "id")
+\end{lstlisting}
+
+\begin{center}
+\includegraphics[trim={0 0 0 0},clip,width=1\textwidth]{./figures/gg-meanFitRandom-mixed.pdf}
+\end{center}
+
+
+
 \clearpage
 
 \appendix
-\section{Mathematical relationship}
-\label{sec:orga49434e}
+\section{Mathematical relationships}
+\label{sec:org29077ac}
 
 We denote by
 \begin{align*}
@@ -934,7 +1003,7 @@ the constant equals zero, and thus \(I(F)=J(F)\). Hence:
 }
 \end{align*}
 \subsection{Expectations with Gaussian variables}
-\label{sec:orgb977424}
+\label{sec:orgedc36b2}
 
 \begin{align*}
 \Esp\left[\Ind[v_i < t-\psi]\right] &= \int_{-\infty}^{t-\psi} \frac{1}{\sqrt{2\pi \tau_{v,v}}} \exp\left(-\frac{v_i^2}{2\tau_{v,v}}\right)dv_i  = \Phi_{0,\tau_{v,v}}(t-\psi) = \Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) 
@@ -1018,7 +1087,7 @@ Integrating by parts and using the previous results one can show that:
 \Esp\left[ v_i^4\,\Ind[t-\psi-v_i>0] \right] = \tau_{vv}^2 \left[ 3\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \left\{ \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)^3 + 3 \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right\} \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right]
 \end{align*}
 \subsection{Covariance with Gaussian variables}
-\label{sec:org264b578}
+\label{sec:orgf230efe}
 
 From standard results on the bivariate gaussian distribution
 \begin{align*}
@@ -1103,7 +1172,7 @@ All in all:
 
 \clearpage
 \section{Extra derivations}
-\label{sec:orgae690a6}
+\label{sec:orgb0f1fab}
 
 \subsection{Form the square}
 \label{SM:squareL1}

@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  5 2024 (15:33) 
 ## Version: 
-## Last-Updated: aug  7 2026 (18:23) 
+## Last-Updated: aug 10 2026 (11:12) 
 ##           By: Brice Ozenne
-##     Update #: 282
+##     Update #: 291
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -226,10 +226,12 @@ autoplot.lmbreak <- function(object, y = NULL, breaks = 25, extrapolate = FALSE,
 #' @param breakpoint [logical] should the breakpoints be displayed?
 #' @param xlim [numeric vector of length 2] range of displayed values for the x-axis (breakpoint variable).
 #' @param ylim [numeric vector of length 2] range of displayed values for the y-axis (response variable).
+#' @param subset [vector] values of the cluster variable for which the trajectories should be displayed. By default show all trajectories.
 #' @param color [character vector of length 2 or 3] colors used to display the observations and the model fit.
 #' @param size [numeric vector of length 2] size of the points representing the observations and size of the points representing the breakpoints.
 #' @param linewidth [numeric] width of the line representing the model fit
 #' @param alpha [numeric] transparency of the points representing the observations. Can be set to 0 to hide the observations and only display the fitted broken lines.
+#' @param by [character] Variable used to split the plot into subpanels. Argument passed to \code{ggplot2::facet_wrap}.
 #' @param scales [character] argument passed to \code{ggplot2::facet_wrap} when displaying covariate specific model fit.
 #' @param title [character] character string to be displayed at the top of the graphical window.
 #' @param ... not used. For compatibility with the generic function.
@@ -238,7 +240,7 @@ autoplot.lmbreak <- function(object, y = NULL, breaks = 25, extrapolate = FALSE,
 #' 
 #' @keywords hplot
 #' @export 
-autoplot.lmmbreak <- function(object, breaks = 25, extrapolate = FALSE, breakpoint = TRUE, xlim = NULL, ylim = NULL, 
+autoplot.lmmbreak <- function(object, breaks = 25, extrapolate = FALSE, breakpoint = TRUE, xlim = NULL, ylim = NULL, subset = NULL,
                               color = grDevices::palette.colors(3), size = c(1.5,2.5), linewidth = 1, alpha = 1, by = NULL, scales = "fixed", title = NULL, ...){
 
 
@@ -284,25 +286,51 @@ autoplot.lmmbreak <- function(object, breaks = 25, extrapolate = FALSE, breakpoi
 
     ## ** fitted values
     Mranef <- coef(object, type = "all")
-    df.ranef <- cbind(rownames(Mranef), as.data.frame(Mranef))
-    names(df.ranef) <- c(cluster.var,breakpoint.var,"fit","slope")
+    df.ranef <- cbind(rownames(Mranef), as.data.frame(Mranef),NA)
+    names(df.ranef) <- c(cluster.var,breakpoint.var,"fit","slope",response.var)
     newdata <- stats::predict(object, keep.newdata = TRUE)
 
     ## normalize
     data[[cluster.var]] <- factor(data[[cluster.var]], Ucluster)
     newdata[[cluster.var]] <- factor(newdata[[cluster.var]], Ucluster)
     df.ranef[[cluster.var]] <- factor(df.ranef[[cluster.var]], Ucluster)
+    
+    if(!is.null(subset)){
+        data <- data[data[[cluster.var]] %in% subset,,drop=FALSE]
+        newdata <- newdata[newdata[[cluster.var]] %in% subset,,drop=FALSE]
+        df.ranef <- df.ranef[df.ranef[[cluster.var]] %in% subset,,drop=FALSE]
+    }
+    newdata2 <- rbind(newdata[c(cluster.var,breakpoint.var,"fit",response.var)],
+                      df.ranef[c(cluster.var,breakpoint.var,"fit",response.var)])
 
     ## ** graphical display
     out <- ggplot2::ggplot()
-    out <- out + ggplot2::geom_point(data = cbind(data, model = "observation"), ggplot2::aes(x = .data[[breakpoint.var]], y = .data[[response.var]], color = .data[[cluster.var]]), alpha = alpha, size = size[1])
-    if(breakpoint && !is.na(size[2])){
-        out <- out + ggplot2::geom_point(data = df.ranef, ggplot2::aes(x = .data[[breakpoint.var]], y = .data[["fit"]], color = .data[[cluster.var]]), size = size[2])
+
+    if(identical(by, cluster.var)){
+        out <- out + ggplot2::geom_point(data = cbind(data, model = "observation"), ggplot2::aes(x = .data[[breakpoint.var]], y = .data[[response.var]], color = "observaton"), alpha = alpha, size = size[1])
+    }else{
+        out <- out + ggplot2::geom_point(data = cbind(data, model = "observation"), ggplot2::aes(x = .data[[breakpoint.var]], y = .data[[response.var]], color = .data[[cluster.var]]), alpha = alpha, size = size[1])
     }
-    out <- out + ggplot2::geom_line(data = rbind(newdata[c(cluster.var,breakpoint.var,"fit")], df.ranef[c(cluster.var,breakpoint.var,"fit")]),
-                                    ggplot2::aes(x = .data[[breakpoint.var]], y = .data[["fit"]], group = .data[[cluster.var]], color = .data[[cluster.var]]), linewidth = linewidth)
+    if(breakpoint && !is.na(size[2])){
+        if(identical(by, cluster.var)){
+            out <- out + ggplot2::geom_point(data = df.ranef, ggplot2::aes(x = .data[[breakpoint.var]], y = .data[["fit"]], color = "fit"), size = size[2])
+        }else{
+            out <- out + ggplot2::geom_point(data = df.ranef, ggplot2::aes(x = .data[[breakpoint.var]], y = .data[["fit"]], color = .data[[cluster.var]]), size = size[2])
+        }
+    }
+    if(identical(by, cluster.var)){
+        out <- out + ggplot2::geom_line(data = newdata2,
+                                        ggplot2::aes(x = .data[[breakpoint.var]], y = .data[["fit"]], group = .data[[cluster.var]], color = "fit"), linewidth = linewidth)
+    }else{
+        out <- out + ggplot2::geom_line(data = newdata2,
+                                        ggplot2::aes(x = .data[[breakpoint.var]], y = .data[["fit"]], group = .data[[cluster.var]], color = .data[[cluster.var]]), linewidth = linewidth)
+    }
+    
     if(!is.null(by)){
         out <- out + ggplot2::facet_wrap(stats::as.formula(paste0("~",paste0(by,collapse="+"))), scales = scales)
+        if(identical(by, cluster.var)){
+            out <- out + ggplot2::labs(color = NULL)
+        }
     }
     if(!is.null(ylim)){
         out <- out + ggplot2::coord_cartesian(ylim = ylim)

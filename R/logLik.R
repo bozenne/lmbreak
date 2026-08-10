@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: apr 11 2024 (14:16) 
 ## Version: 
-## Last-Updated: aug  7 2026 (17:29) 
+## Last-Updated: aug 10 2026 (10:58) 
 ##           By: Brice Ozenne
-##     Update #: 136
+##     Update #: 141
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -138,7 +138,7 @@ logLik.mlmbreak <- function(object, cluster = FALSE, ...){
 ##' ## 1 0.1994711      0 0.1575104 2.383673e-06 0.3569815    NA -1.030071
 ##'
 ##' ## first integral
-##' pnorm(5)*(1-pnorm(0)) / sqrt(2*pi)nna
+##' pnorm(5)*(1-pnorm(0)) / sqrt(2*pi)
 ##' ## second integral
 ##' pnorm(0) * integrate(f = function(u){return(exp(-u^2/2) / sqrt(1+u^2))}, lower = -5, upper = 5)$value / (2*pi)
 ##'
@@ -332,18 +332,21 @@ logLik.mlmbreak <- function(object, cluster = FALSE, ...){
                 }else{
                     iUpper <- upper
                 }
-                
+             
                 ## *** integration
                 ## cat("id = ",iId," | lower = ", iLower,"; upper = ",iUpper,"\n")
-                iInt2 <- stats::integrate(f = function(u){ ## u <- -5
+                iInt2 <- try(stats::integrate(f = function(u){ ## u <- -5
                     A <- term2A.cst + term2A.u*u + term2A.u2*u^2
                     sqrtA <- sqrt(A)
                     B <- iTerm2B.cst + iTerm2B.u*u + term2B.u2*u^2
                     I <- exp(-iTerm2Exp.cst - u*iTerm2Exp.u - u^2*term2Exp.u2 + B^2/(2*A)) * stats::pnorm(sqrtA*(iT-psi)+B/sqrtA) / sqrtA
                     ## print(round(rbind(u,I),2))
                     return( I )
-                }, lower = iLower, upper = iUpper, stop.on.error = FALSE)
-                
+                }, lower = iLower, upper = iUpper, stop.on.error = FALSE), silent = TRUE)
+
+                if(inherits(iInt2, "try-error")){
+                    iInt2 <- list(value = -Inf, error = Inf)
+                }
             }
 
             if(indiv==FALSE){

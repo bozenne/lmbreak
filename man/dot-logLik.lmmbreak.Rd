@@ -61,7 +61,7 @@ Evaluate the log-likelihood of a breakpoint model with 1 random slope, 1 random 
 ## 1 0.1994711      0 0.1575104 2.383673e-06 0.3569815    NA -1.030071
 
 ## first integral
-pnorm(5)*(1-pnorm(0)) / sqrt(2*pi)nna
+pnorm(5)*(1-pnorm(0)) / sqrt(2*pi)
 ## second integral
 pnorm(0) * integrate(f = function(u){return(exp(-u^2/2) / sqrt(1+u^2))}, lower = -5, upper = 5)$value / (2*pi)
 
