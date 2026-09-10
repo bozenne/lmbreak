@@ -24,7 +24,8 @@ with an argument pattern specifying the number of breakpoints and possible const
 
 \item{pattern}{[character or character vector] alternative way to specify the pattern.}
 
-\item{start}{[numeric vector] starting values when estimating the breakpoints.}
+\item{start}{[numeric vector] starting values of the breakpoints.
+When greater than the number of breakpoints, all possible combinations of initialized breakpoint will be attempted and the model with the largest likelihood will be returned.}
 
 \item{range}{[numeric vector of length 2] minimum and maximum outcome value at the breakpoints.}
 

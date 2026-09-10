@@ -1,4 +1,4 @@
-% Created 2026-08-10 ma 11:26
+% Created 2026-09-10 to 19:25
 % Intended LaTeX compiler: pdflatex
 \documentclass[12pt]{article}
 
@@ -234,10 +234,10 @@ and (1.75,0.4) .. cycle;
 
 \maketitle
 \section{Subject specific, single breakpoint, single slope}
-\label{sec:org18a45c3}
+\label{sec:orge7385bb}
 
 \subsection{Direct optimisation}
-\label{sec:org21fa9d3}
+\label{sec:orgd45f8c6}
 
 Consider a response variable \(Y\) and an explanatory variable \(X\)
 related by:
@@ -277,7 +277,7 @@ smoothness.
 
 \clearpage
 \subsection{Gradient descent}
-\label{sec:org9fda480}
+\label{sec:org23a4642}
 
 One can re-write the residual sum of squares as:
 \begin{align*}
@@ -346,7 +346,7 @@ So the first 'derivative' should solve:
 
 \clearpage
 \subsection{Example}
-\label{sec:org0b74f79}
+\label{sec:orgd323054}
 
 Simulate some data:
 \begin{lstlisting}[language=r,numbers=none]
@@ -444,10 +444,10 @@ We retrieve the estimate and log-likelihood of \texttt{lmbreak}.
 
 \clearpage
 \section{Mixed model, single breakpoint, single slope}
-\label{sec:orgd95ed50}
+\label{sec:org3f70e46}
 
 \subsection{Example}
-\label{sec:orgf454cb1}
+\label{sec:org5e6fef5}
 
 We will consider a dataset of 20 subjects with 25 observations each:
 \begin{lstlisting}[language=r,numbers=none]
@@ -462,18 +462,13 @@ psiT <- 2
 MtauT <- tcrossprod(c(0.2,0.1)) * matrix(c(1,0.5,0.5,1),2,2)
 seqTime <- seq(0,4,length.out=25)
 
-set.seed(10)
-RE <- rmvnorm(n.subject, mean = c(psiT,betaT), sigma = MtauT)
 
-ls.sim <- lapply(1:n.subject, function(iS){ ## iS <- 1  
-  iSim <- simBreak(c(1, length(seqTime)),
-                   breakpoint = c(min(seqTime),RE[iS,1],max(seqTime)),
-                   slope = c(RE[iS,2],0), sigma = sqrt(sigma2T),
-                   rdist.X = seqTime)
-  iSim$id <- iS
-  iSim
-})
-df.sim <- do.call(rbind,ls.sim)
+df.sim <- simBreak(c(n.subject, length(seqTime)),
+                   breakpoint = c(min(seqTime),psiT,max(seqTime)),
+                   slope = c(betaT,0), sigma = sqrt(sigma2T),
+                   tau = MtauT,
+                   rdist.X = seqTime,
+                   seed = 10)
 \end{lstlisting}
 
 \begin{center}
@@ -483,7 +478,7 @@ df.sim <- do.call(rbind,ls.sim)
 
 \clearpage
 \subsection{Model}
-\label{sec:org5ad6655}
+\label{sec:orgda405f3}
 
 Consider a set of \(n\) subjects each undergoing \(T\) measurements at
 equally spaced timepoints \(1,\ldots,T\) of an outcome variable
@@ -526,9 +521,9 @@ where \(\mu(t,\beta,\psi,u_i,v_i) = \beta t + u_i t\) when \(t \leq
 \psi + v_i\) \newline and \(\mu(t,\beta,\psi,u_i,v_i) = \beta (\psi +
 v_i) + u_i (\psi + v_i)\) otherwise.
 \subsection{Likelihood}
-\label{sec:org1092a44}
+\label{sec:org63e4376}
 \subsubsection{Bivariate integral}
-\label{sec:orgfeeb7f2}
+\label{sec:orge8ba7c7}
 
 Introduce \(\Theta =
 (\beta,\psi,\tau_{u,u},\tau_{u,v},\tau_{v,v},\sigma^2)\), we can
@@ -559,7 +554,7 @@ system.time( ## single subject
 \label{}
 \begin{verbatim}
 bruger   system forløbet 
- 12.24     0.72    13.11
+ 12.25     0.57    13.11
 \end{verbatim}
 
 
@@ -583,7 +578,7 @@ head(resIntegral2)
 Since standard optimizers may evaluate the likelihood a large number
 of times this direct approach is not really feasible (too slow).
 \subsubsection{Nested univariate integrals}
-\label{sec:orga0a4638}
+\label{sec:org5a5cc26}
 
 To simplify the numerical integration for a bivariate integral to
 univariate integral, we start by splitting second integral depending
@@ -671,7 +666,7 @@ system.time( ## whole dataset
 \label{}
 \begin{verbatim}
 bruger   system forløbet 
-  0.13     0.00     0.14
+  0.21     0.02     0.22
 \end{verbatim}
 
 
@@ -735,11 +730,11 @@ logLikIntegral
 \label{}
 \begin{verbatim}
   bruger   system forløbet 
-    0.06     0.01     0.07
+    0.08     0.00     0.09
 [1] 59.66666
 \end{verbatim}
 \subsection{Direct optimisation}
-\label{sec:orgea21b0b}
+\label{sec:orgdf928cf}
 
 One can then use \texttt{optim} to find for the model parameters maximizing the likelihood.
 \begin{itemize}
@@ -761,7 +756,7 @@ Initialization using mlmbreak.
 Use optim to estimate model parameters. 
 Deduce random effects from the model parameters. 
   bruger   system forløbet 
-    8.17     0.21     8.58
+    8.47     0.24     8.81
 \end{verbatim}
 
 
@@ -774,10 +769,10 @@ coef(e.lmm, type = "param")
 \label{}
 \begin{verbatim}
        beta         psi      tau_uu      tau_vv      tau_uv      sigma2 
-0.990207943 1.955411098 0.010533262 0.039523225 0.009221263 0.005146925
+0.990088249 1.955738404 0.010532852 0.039561547 0.009225692 0.005146449
 \end{verbatim}
 \subsection{Estimating standard errors}
-\label{sec:org17ed7a4}
+\label{sec:orgf7f4df6}
 
 It is possible to use numerical differentiation to obtain the hessian:
 \begin{lstlisting}[language=r,numbers=none]
@@ -793,7 +788,7 @@ Initialization using mlmbreak.
 Use optim to estimate model parameters. 
 Deduce random effects from the model parameters. 
   bruger   system forløbet 
-   19.15     0.11    19.31
+   23.66     0.38    24.45
 \end{verbatim}
 
 
@@ -807,11 +802,11 @@ model.tables(e.lmmH)
 \label{}
 \begin{verbatim}
           estimate          se       lower       upper p.value
-beta   0.990088249 0.004579215 0.981113153 0.999063345       0
-psi    1.955738354 0.007540243 1.940969671 1.970511868      NA
+beta   0.990088249 0.004579215 0.981113153 0.999063346       0
+psi    1.955738360 0.007540244 1.940969676 1.970511875      NA
 tau_uu 0.010532852 0.093611980 0.008767248 0.012654024      NA
-tau_vv 0.039561506 0.099043812 0.293024431 0.681269040      NA
-tau_uv 0.009225687 0.089111851          NA          NA      NA
+tau_vv 0.039561509 0.099043818 0.293024418 0.681269052      NA
+tau_uv 0.009225688 0.089111851          NA          NA      NA
 sigma2 0.005146449 0.099621464 0.004233599 0.006256128      NA
 \end{verbatim}
 
@@ -819,7 +814,7 @@ sigma2 0.005146449 0.099621464 0.004233599 0.006256128      NA
 However in some example the hessian was not estimated to be positive
 definite, leading to difficulty in obtaining standard errors.
 \subsection{Estimating the random effects}
-\label{sec:orgbd55279}
+\label{sec:orgb988881}
 
 Knowing the model parameters and a vector of outcomes for a specific
 subject, we can evaluate the subject-specific random effect as the
@@ -896,12 +891,12 @@ head(coef(e.lmm))
 \label{}
 \begin{verbatim}
   breakpoint  plateau     slope
-1   2.041871 2.095428 1.0262297
-2   1.478436 1.383768 0.9359675
-3   2.162109 2.130461 0.9853624
-4   1.647249 1.731448 1.0511154
-5   1.475091 1.416254 0.9601129
-6   2.492391 2.445015 0.9809915
+1   2.042193 2.095602 1.0261529
+2   1.478527 1.383575 0.9357794
+3   2.162432 2.130550 0.9852564
+4   1.647401 1.731384 1.0509789
+5   1.475246 1.416220 0.9599886
+6   2.492973 2.445687 0.9810324
 \end{verbatim}
 
 
@@ -913,14 +908,122 @@ plot(e.lmm, by = "id")
 \begin{center}
 \includegraphics[trim={0 0 0 0},clip,width=1\textwidth]{./figures/gg-meanFitRandom-mixed.pdf}
 \end{center}
+\section{Simulation study}
+\label{sec:org3bde9ca}
 
+Compare two methods to locate the breakpoint:
+\begin{itemize}
+\item time to first maximum
+\item breakpoint model
+\end{itemize}
+
+\begin{center}
+\includegraphics[trim={0 0 0 0},clip,width=1\textwidth]{./figures/gg-max_vs_lmbreak.pdf}
+\end{center}
+
+Of note even with a noise-free trajectory, 
+\begin{lstlisting}[language=r,numbers=none]
+test <-  simBreak(c(1,25),
+                  breakpoint = c(0,2.2,4),
+                  slope = c(1,0), sigma = 1e-17, ## no noise
+                  rdist.X = seq(0,4,length.out=11))
+test$Y.round <- round(test$Y,3)
+setNames(test$Y.round, paste0("t=",test$X))
+\end{lstlisting}
+
+\phantomsection
+\label{}
+\begin{verbatim}
+t=0 t=0.4 t=0.8 t=1.2 t=1.6   t=2 t=2.4 t=2.8 t=3.2 t=3.6   t=4 
+0.0   0.4   0.8   1.2   1.6   2.0   2.2   2.2   2.2   2.2   2.2
+\end{verbatim}
+
+
+the time to first maximum will over-estimate the breakpoint position
+if the measurement time is not aligned with the breakpoint, e.g.:
+\begin{lstlisting}[language=r,numbers=none]
+test$X[which.max(test$Y.round)] ## should have been 2.2
+\end{lstlisting}
+
+\phantomsection
+\label{}
+\begin{verbatim}
+[1] 2.4
+\end{verbatim}
+
+
+\clearpage
+
+\begin{lstlisting}[language=r,numbers=none]
+library(lmbreak)
+library(pbapply)
+seqNoise <- c(0.00000000000001, 0.001, 0.01, 0.1, 1)
+sigmaRE <- list(c(0.00000001, 0.00000001),
+                c(0.2,0.1))
+rho <- matrix(c(1,0.5,0.5,1),2,2)
+n.sim <- 50
+cpus <- 12
+cl <- snow::makeSOCKcluster(cpus)
+doSNOW::registerDoSNOW(cl)
+
+parallel::clusterExport(cl,
+                        varlist = c("seqNoise","sigmaRE","rho","n.sim"))
+
+ls.sim <- pblapply(1:n.sim, function(iSim){ ## iSim <- 10
+  require(lmbreak)
+  iOut <- NULL
+  for(iRE in 1:length(sigmaRE)){ ## iRE <- 2
+    for(iNoise in seqNoise){ ## iNoise <- seqNoise[1]
+      ## simulate data
+      iDF <-  simBreak(c(16, 25),
+                       breakpoint = c(0,2,4),
+                       slope = c(1,0), sigma = iNoise^2,
+                       tau = tcrossprod(sigmaRE[[iRE]]) * rho,
+                       rdist.X = seq(0,4,length.out=25))
+      ## fit max (round to avoid 'numeric' local minima)
+      iXmax <- as.vector(by(iDF,iDF$id, function(iDF.id){
+        iDF.id$X[which.max(round(iDF.id$Y,6))]
+      }))
+      iOut1 <- data.frame(noise = iNoise, sigmaRE = sigmaRE[[iRE]][1],
+                          seed = iSim, method = "max",
+                          meanXmax = mean(iXmax))
+      ## fit lmbreak
+      iBreak <- try(mlmbreak(Y ~ 0 + bp(X, "10"), cluster = "id",
+                             data = iDF, trace = FALSE, start = "lmbreak"))
+      if(inherits(iBreak,"try-error")){
+        iOut2 <- NULL
+      }else{
+        iOut2 <- data.frame(noise = iNoise, sigmaRE = sigmaRE[[iRE]][1],
+                            seed = iSim, method = "lmbreak",
+                            meanXmax = mean(coef(iBreak)[,"breakpoint"]))
+      }
+      ## export
+      iOut <- rbind(iOut,iOut1,iOut2)
+    }}
+  return(iOut)
+}, cl = cl)
+\end{lstlisting}
+
+Estimation failure:
+\begin{lstlisting}[language=r,numbers=none]
+df.sim <- do.call(rbind,ls.sim)
+table(df.sim$method) ## one failure
+\end{lstlisting}
+
+\phantomsection
+\label{}
+\begin{verbatim}
+
+lmbreak     max 
+    499     500
+\end{verbatim}
 
 
 \clearpage
 
 \appendix
 \section{Mathematical relationships}
-\label{sec:org29077ac}
+\label{sec:org799a3bf}
 
 We denote by
 \begin{align*}
@@ -1003,7 +1106,7 @@ the constant equals zero, and thus \(I(F)=J(F)\). Hence:
 }
 \end{align*}
 \subsection{Expectations with Gaussian variables}
-\label{sec:orgedc36b2}
+\label{sec:orgfff93be}
 
 \begin{align*}
 \Esp\left[\Ind[v_i < t-\psi]\right] &= \int_{-\infty}^{t-\psi} \frac{1}{\sqrt{2\pi \tau_{v,v}}} \exp\left(-\frac{v_i^2}{2\tau_{v,v}}\right)dv_i  = \Phi_{0,\tau_{v,v}}(t-\psi) = \Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) 
@@ -1087,7 +1190,7 @@ Integrating by parts and using the previous results one can show that:
 \Esp\left[ v_i^4\,\Ind[t-\psi-v_i>0] \right] = \tau_{vv}^2 \left[ 3\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \left\{ \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)^3 + 3 \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right\} \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right]
 \end{align*}
 \subsection{Covariance with Gaussian variables}
-\label{sec:orgf230efe}
+\label{sec:org8f2e4ce}
 
 From standard results on the bivariate gaussian distribution
 \begin{align*}
@@ -1172,7 +1275,7 @@ All in all:
 
 \clearpage
 \section{Extra derivations}
-\label{sec:orgb0f1fab}
+\label{sec:org53e074f}
 
 \subsection{Form the square}
 \label{SM:squareL1}

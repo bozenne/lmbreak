@@ -8,6 +8,7 @@ REMOVE: element or software dependency removed from the package.
 
 * Version 0.1.2
 ** User visible changes
+      - NEW FEATURE: with mlmbreak, argument start can now take value "lmbreak" to use the average of the fitted breakpoints on previous subjects as initial value for the next subject. 
       - NEW FEATURE: add function lmmbreak to fit a single breakpoint model with random effects using maximum likelihood.
 
 * Version 0.1.1

@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  5 2024 (15:33) 
 ## Version: 
-## Last-Updated: aug  5 2026 (15:22) 
+## Last-Updated: sep 10 2026 (16:45) 
 ##           By: Brice Ozenne
-##     Update #: 1470
+##     Update #: 1471
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -25,7 +25,8 @@
 #' @param data [data.frame] dataset
 #' @param range [numeric vector of length 2] minimum and maximum outcome value at the breakpoints.
 #' @param pattern [character or character vector] alternative way to specify the pattern.
-#' @param start [numeric vector] starting values when estimating the breakpoints.
+#' @param start [numeric vector] starting values of the breakpoints.
+#' When greater than the number of breakpoints, all possible combinations of initialized breakpoint will be attempted and the model with the largest likelihood will be returned.
 #' @param se [logical] should the uncertainty about the breakpoint position be quantified (EXPERIMENTAL).
 #' @param control [list] parameters to be passed to the optimizer (n.iter,tol,enforce.continuity,optimize.step).
 #' See the section details of \code{\link{lmbreak.options}}.

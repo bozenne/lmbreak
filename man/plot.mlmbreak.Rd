@@ -7,8 +7,8 @@
 \usage{
 \method{autoplot}{mlmbreak}(
   object,
-  cluster = NULL,
   y = NULL,
+  cluster = NULL,
   breaks = 25,
   extrapolate = FALSE,
   continuity = NULL,
@@ -30,9 +30,9 @@
 \arguments{
 \item{object, x}{[mlmbreak] output of \code{\link{mlmbreak}}.}
 
-\item{cluster}{[numeric or character] cluster relative to which the breakpoint model should be displayed.}
-
 \item{y}{[mlmbreak] another model whose fit is to be compared with the first one.}
+
+\item{cluster}{[numeric or character] cluster relative to which the breakpoint model should be displayed.}
 
 \item{breaks}{[integer or numeric vector] number or vector of points to be used to display the fit.}
 

@@ -513,6 +513,12 @@ INPUT .\figures\gg-meanFitRandom-mixed.pdf
 INPUT .\figures\gg-meanFitRandom-mixed.pdf
 INPUT .\figures\gg-meanFitRandom-mixed.pdf
 INPUT .\figures\gg-meanFitRandom-mixed.pdf
+INPUT .\figures\gg-max_vs_lmbreak.pdf
+INPUT .\figures\gg-max_vs_lmbreak.pdf
+INPUT .\figures\gg-max_vs_lmbreak.pdf
+INPUT .\figures\gg-max_vs_lmbreak.pdf
+INPUT .\figures\gg-max_vs_lmbreak.pdf
+INPUT .\figures\gg-max_vs_lmbreak.pdf
 OUTPUT breakpoint.soc
 OUTPUT breakpoint.loc
 INPUT breakpoint.aux

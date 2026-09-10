@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  5 2024 (15:33) 
 ## Version: 
-## Last-Updated: aug 10 2026 (11:12) 
+## Last-Updated: sep 10 2026 (17:23) 
 ##           By: Brice Ozenne
-##     Update #: 291
+##     Update #: 292
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -376,7 +376,7 @@ autoplot.lmmbreak <- function(object, breaks = 25, extrapolate = FALSE, breakpoi
 #' 
 #' @keywords hplot
 #' @export 
-autoplot.mlmbreak <- function(object, cluster = NULL, y = NULL, breaks = 25, extrapolate = FALSE, continuity = NULL, breakpoint = TRUE, xlim = NULL, ylim = NULL,
+autoplot.mlmbreak <- function(object, y = NULL, cluster = NULL, breaks = 25, extrapolate = FALSE, continuity = NULL, breakpoint = TRUE, xlim = NULL, ylim = NULL,
                               color = grDevices::palette.colors(3), size = c(1.5,2.5), linewidth = 1, alpha = 1, scales = "fixed", labeller = "label_both",
                               subtitle = 2, ...){
 

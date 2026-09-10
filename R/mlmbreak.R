@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: apr  9 2024 (12:22) 
 ## Version: 
-## Last-Updated: aug  5 2026 (15:30) 
+## Last-Updated: sep 10 2026 (18:32) 
 ##           By: Brice Ozenne
-##     Update #: 122
+##     Update #: 139
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -27,6 +27,9 @@
 ##' @param cluster [character] variable in the dataset indicating the cluster level.
 ##' @param trace [0,1,2,3] trace the execution of the function.
 ##' @param cpus [integer, >0] the number of CPU to use. When greater than 1, calculations are done parallel for different clusters. 
+##' @param start [numeric vector] starting values of the breakpoints.
+##' When greater than the number of breakpoints, all possible combinations of initialized breakpoint will be attempted and the model with the largest likelihood will be returned.
+##' Can take value \code{"lmbreak"} to used the average value among the previous cluster as initial value when \code{cpus = 1}.
 ##' @param ... additional arguments passed to \code{\link{lmbreak}}.
 ##' 
 ##' @seealso
@@ -59,7 +62,7 @@
 
 ## * mlmbreak (code)
 ##' @export
-mlmbreak <- function(formula, data, cluster, trace = 1, cpus = 1, ...){
+mlmbreak <- function(formula, data, cluster, trace = 1, cpus = 1, start = NULL, ...){
 
     ## ** normalize user input
     ## *** data
@@ -92,6 +95,16 @@ mlmbreak <- function(formula, data, cluster, trace = 1, cpus = 1, ...){
              "It should be an integer between 1 and ",max.cpus," or \'all\'.\n ")
     }
 
+    ## *** initialization
+    if(identical(start,"lmbreak")){
+        start2 <- NULL
+        update.start <- TRUE
+    }else{
+        start2 <- start
+        update.start <- FALSE
+    }
+
+
     ## ** run lmbreak on each cluster
     if(is.factor(data[[cluster]])){
         U.cluster <- levels(droplevels(data[[cluster]]))
@@ -102,20 +115,34 @@ mlmbreak <- function(formula, data, cluster, trace = 1, cpus = 1, ...){
     trace2 <- ifelse(trace >= 2, trace-1, FALSE)
     
     if(cpus==1){
-
         if(trace>0 & trace <=1){
-            ls.lmbreak <- pbapply::pblapply(U.cluster, function(iC){ ## iC <- U.cluster[1]
-                lmbreak(formula, data = data[data[[cluster]]==iC,,drop=FALSE], trace = trace2, ...)
-            })
-        }else{
-            ls.lmbreak <- lapply(U.cluster, function(iC){
-                if(trace>1){
-                    cat(cluster,": ",iC,"\n")
-                }
-                lmbreak(formula, data = data[data[[cluster]]==iC,,drop=FALSE], trace = trace2, ...)
-            })
+             pb <- utils::txtProgressBar(max = n.cluster, style = 3)          
         }
-
+        ls.lmbreak <- vector(mode = "list", length = n.cluster)
+        for(iC in 1:n.cluster){ ## iC <- 1
+            if(trace>0 & trace <=1){
+                utils::setTxtProgressBar(pb, iC)
+            }else if(trace>1){
+                if(is.null(start2)){
+                    cat(cluster,": ",U.cluster[iC],"\n")
+                }else{
+                    cat(cluster,": ",U.cluster[iC]," (start = ",paste(start2,collapse=", "),")\n",sep="")
+                }
+                
+            }            
+            ls.lmbreak[[iC]] <- try(lmbreak(formula, data = data[data[[cluster]]==U.cluster[iC],,drop=FALSE], trace = trace2, start = start2, ...), silent = FALSE)
+                        
+            if(update.start){
+                if(inherits(ls.lmbreak[[iC]],"try-error")){
+                    ls.lmbreak[[iC]] <- try(lmbreak(formula, data = data[data[[cluster]]==U.cluster[iC],,drop=FALSE], trace = trace2, ...), silent = FALSE)
+                }
+                iLsCoef <- lapply(ls.lmbreak, coef)
+                start2 <- rowMeans(do.call(cbind,iLsCoef[lengths(iLsCoef)>0]), na.rm = TRUE)
+            }
+        }
+        if(trace>0 & trace <=1){
+             close(pb)
+        }
     }else{
 
         cl <- parallel::makeCluster(cpus)
@@ -137,8 +164,8 @@ mlmbreak <- function(formula, data, cluster, trace = 1, cpus = 1, ...){
                                                     .export = toExport,
                                                     .packages = c("lmbreak"),
                                                     .options.snow = opts), {
-                                       lmbreak(formula, data = data[data[[cluster]]==iC,,drop=FALSE], trace = FALSE, ...)
-                                   })
+                                                        lmbreak(formula, data = data[data[[cluster]]==iC,,drop=FALSE], trace = FALSE, start = start2, ...)
+                                                    })
 
         parallel::stopCluster(cl)
         if(trace>0){close(pb)}

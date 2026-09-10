@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  6 2024 (12:23) 
 ## Version: 
-## Last-Updated: aug 10 2026 (10:57) 
+## Last-Updated: sep 10 2026 (17:08) 
 ##           By: Brice Ozenne
-##     Update #: 184
+##     Update #: 185
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -248,7 +248,6 @@ coef.lmmbreak <- function(object, type = "all", interval, simplify = TRUE, ...){
     out <- list()
 
     if(any("auc" %in% type)){
-        browser()
         ggdata <- autoplot(object)$data
         out$auc <- AUC(x = ggdata[[breakpoint.var]], y = ggdata$estimate, from = interval[1], to = interval[2],
                        method = "trapezoid", na.rm = TRUE)

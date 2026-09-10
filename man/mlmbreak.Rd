@@ -4,7 +4,7 @@
 \alias{mlmbreak}
 \title{Fit Multiple Breakpoint models}
 \usage{
-mlmbreak(formula, data, cluster, trace = 1, cpus = 1, ...)
+mlmbreak(formula, data, cluster, trace = 1, cpus = 1, start = NULL, ...)
 }
 \arguments{
 \item{formula}{a formula where the breakpoint variable appears on the right hand side
@@ -17,6 +17,10 @@ with an argument pattern specifying the number of breakpoints and possible const
 \item{trace}{[0,1,2,3] trace the execution of the function.}
 
 \item{cpus}{[integer, >0] the number of CPU to use. When greater than 1, calculations are done parallel for different clusters.}
+
+\item{start}{[numeric vector] starting values of the breakpoints.
+When greater than the number of breakpoints, all possible combinations of initialized breakpoint will be attempted and the model with the largest likelihood will be returned.
+Can take value \code{"lmbreak"} to used the average value among the previous cluster as initial value when \code{cpus = 1}.}
 
 \item{...}{additional arguments passed to \code{\link{lmbreak}}.}
 }

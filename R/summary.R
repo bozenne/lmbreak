@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: apr  8 2024 (17:58) 
 ## Version: 
-## Last-Updated: aug  7 2026 (17:14) 
+## Last-Updated: sep 10 2026 (17:08) 
 ##           By: Brice Ozenne
-##     Update #: 133
+##     Update #: 134
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -87,7 +87,7 @@ summary.lmbreak <- function(object, digits = c(options()$digits,1), continuity =
 ## * summary.mlmbreak (code)
 #' @export 
 summary.mlmbreak <- function(object, digits = c(options()$digits,1), ...){
-browser()
+
     df.res <- coef(object, type = c("pattern","cv","continuity","r2"))
     df.res$breakpoint <- lapply(coef(object, type = c("breakpoint"), format = "list"),"[[","breakpoint")
     df.res$maxVs <- lapply(coef(object, type = c("Vs"), format = "list"),"[[","Vs")

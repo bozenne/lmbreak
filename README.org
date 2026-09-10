@@ -29,7 +29,7 @@ library(lmbreak)
 #+END_SRC
 
 #+RESULTS:
-: lmbreak version 0.1.1
+: lmbreak version 0.1.2
 
 will be exemplified on the following dataset:
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
@@ -87,9 +87,6 @@ plot(e.XP11, ylim = c(0,12)) ## right panel
 : Advarselsbesked:
 : [1m[22mRemoved 4 rows containing missing values or values outside the scale range (`geom_point()`).
 
-For the last call to =plot=, the argument =extrapolate= was used to
-display the model fit beyond the observed timepoints.
-
 #+BEGIN_SRC R :exports none :results output :session *R* :cache no
 gg12 <- ggpubr::ggarrange(ggplot2::autoplot(e.XP111, ylim = c(0,12))$plot + ggplot2::ggtitle("Pattern 111"),
                           ggplot2::autoplot(e.XP101, ylim = c(0,12))$plot + ggplot2::ggtitle("Pattern 101"),
@@ -100,10 +97,15 @@ ggplot2::ggsave(gg12, width = 10, height = 4, file = "inst/figures/gg-indiv-exam
 
 #+RESULTS:
 : Advarselsbeskeder:
-: 1: [1m[22mRemoved 4 rows containing missing values (`geom_point()`). 
-: 2: [1m[22mRemoved 4 rows containing missing values (`geom_point()`). 
-: 3: [1m[22mRemoved 4 rows containing missing values (`geom_point()`). 
-: 4: [1m[22mRemoved 4 rows containing missing values (`geom_point()`).
+: 1: [1m[22mRemoved 4 rows containing missing values or values outside the scale range
+: (`geom_point()`). 
+: 2: [1m[22mRemoved 4 rows containing missing values or values outside the scale range
+: (`geom_point()`). 
+: 3: [1m[22mRemoved 4 rows containing missing values or values outside the scale range
+: (`geom_point()`). 
+: 4: [1m[22mRemoved 4 rows containing missing values or values outside the scale range
+: (`geom_point()`).
+
 
 #+BEGIN_HTML
 <img src="./inst/figures/gg-indiv-example.png" title="101 pattern - patient 1" alt="101 pattern - patient 1" width="100%" style="display: block; margin: auto;" />
@@ -177,8 +179,8 @@ e.XP01 <- lmbreak(score ~ 0 + bp(time, "01"), data = SDIpsilo13)
 #+END_SRC
 
 #+RESULTS:
-: Warning message:
-: In lmbreak(score ~ 0 + bp(time, "01"), data = SDIpsilo13) :
+: Advarselsbesked:
+: I lmbreak(score ~ 0 + bp(time, "01"), data = SDIpsilo13) :
 :   The solution found by the optimizer has invalid breakpoint positions.
 
 It is possible to specify alternative patterns that will only be
@@ -199,8 +201,58 @@ breakpoint model to each individuals. To do so one should specify the
 =cluster= argument to flag the variable in the dataset identifying the
 individuals:
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
-e.XPall <- mlmbreak(score ~ 0 + bp(time, "101"), cluster = "id", data = SDIpsilo,
-                    trace = FALSE)
+system.time(
+  e.XPall <- mlmbreak(score ~ 0 + bp(time, "101"), cluster = "id", data = SDIpsilo,
+                      trace = FALSE)
+)
+#+END_SRC
+
+#+RESULTS:
+:   bruger   system forløbet 
+:     3.44     0.10     3.67
+
+This will fit a spline model for each cluster to initalize the
+breakpoint, which can be time consuming. An alternative is to only do
+that for the first cluster and, for the following clusters, use the average of the breakpoints from
+the 'previous' clusters:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+system.time(
+  e.XPall2 <- mlmbreak(score ~ 0 + bp(time, "101"), cluster = "id", data = SDIpsilo,
+                       trace = FALSE, start = "lmbreak")
+)
+#+END_SRC
+
+#+RESULTS:
+:   bruger   system forløbet 
+:     0.55     0.00     0.56
+
+This will typically be faster. In this example, it also leads to
+nearly identical results except for one subject:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+plot(e.XPall,e.XPall2)
+#+END_SRC
+
+#+RESULTS:
+: Advarselsbesked:
+: [1m[22mRemoved 89 rows containing missing values or values outside the scale range
+: (`geom_point()`).
+
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+ggplot2::ggsave(ggplot2::autoplot(e.XPall, e.XPall2)$plot, width = 8, height = 8, file = "inst/figures/gg-comp-init.png")
+#+END_SRC
+
+#+RESULTS:
+: Advarselsbesked:
+: [1m[22mRemoved 89 rows containing missing values or values outside the scale range (`geom_point()`).
+
+#+BEGIN_HTML
+<img src="./inst/figures/gg-comp-init.png" title="Sensitivity to initialization" alt="Sensitivity to initialization" width="100%" style="display: block; margin: auto;" />
+#+END_HTML
+
+
+An overview of the breakpoints, model fit, and optimisation diagnostic
+can be obtained via the =summary= method:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
 summary(e.XPall)
 #+END_SRC
 
@@ -222,42 +274,12 @@ Breakpoints:
   7     101 TRUE       TRUE 0.9839889  47.61905, 87.91209    < 1e-07
   8     101 TRUE       TRUE 0.9855812 86.95652, 129.53271    < 1e-07
   9     101 TRUE       TRUE 0.9753291 49.12281, 115.93750 2.0458e-07
- 10     101 TRUE       TRUE 0.9961527 65.11628, 195.23809 5.1759e-07
- 11     101 TRUE      FALSE 0.9828458 32.51512, 100.00000    0.25541
+ 10     101 TRUE       TRUE 0.9961527 65.11628, 195.23809  3.563e-07
+ 11     101 TRUE      FALSE 0.9828458 32.51595, 100.00000    0.25541
  12     101 TRUE       TRUE 0.9654704 43.47826, 150.99237    < 1e-07
  13     101 TRUE       TRUE 0.9944311 87.87879, 230.66667    < 1e-07
  14     101 TRUE       TRUE 0.9777323  157.8947, 248.0208 4.7554e-07
  15     101 TRUE       TRUE 0.9911019  157.3034, 234.7368    < 1e-07
-#+end_example
-
-In this example an upslope, plateau, normalization (101 pattern) could
-be fitted for all individuals but we could also have specified
-alternative patterns with the syntax =bp(time, c("101","11")=. The
-pattern =11= would then have been used for any individual where the
-optimizer convergence criteria were not met with pattern =101=. Once
-more key summary statistics can be extracted using the =model.tables=
-method:
-#+BEGIN_SRC R :exports both :results output :session *R* :cache no
-model.tables(e.XPall, format = "array", cluster = 1:2)
-#+END_SRC
-
-#+RESULTS:
-#+begin_example
-, , 1
-
-       time  duration intercept       slope
-1   0.00000  84.50704         0  0.11833333
-2  84.50704  77.54424        10  0.00000000
-3 162.05128 157.94872        10 -0.06964286
-4 320.00000        NA        -1          NA
-
-, , 2
-
-       time  duration intercept       slope
-1   0.00000  55.55556  0.000000  0.13500000
-2  55.55556  31.97133  7.500000  0.00000000
-3  87.52688 172.47312  7.500000 -0.02583333
-4 260.00000        NA  3.044444          NA
 #+end_example
 
 and a graphical display of the model fit can be obtained using the =plot= method:
@@ -299,7 +321,7 @@ ggplot2::ggsave(ggplot2::autoplot(e.XPall, scales = "none", ylim = c(0,10))$plot
 
 #+RESULTS:
 : Advarselsbesked:
-: [1m[22mRemoved 89 rows containing missing values (`geom_point()`).
+: [1m[22mRemoved 89 rows containing missing values or values outside the scale range (`geom_point()`).
 
 #+BEGIN_HTML
 <img src="./inst/figures/gg-all-exampleIn1.png" title="101/11 pattern - all patient single plot" alt="101/11 pattern - all patient single plot" width="100%" style="display: block; margin: auto;" />
@@ -312,7 +334,7 @@ cbind(head(fit.XPall), "", tail(fit.XPall))
 #+END_SRC
 
 #+RESULTS:
-:   id time  estimate "" id time  estimate
+: id time  estimate "" id time  estimate
 : 1  1    0 0.0000000    15  435 -6.307143
 : 2  1    1 0.1183333    15  436 -6.388571
 : 3  1    2 0.2366667    15  437 -6.470000

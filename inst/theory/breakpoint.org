@@ -238,18 +238,13 @@ psiT <- 2
 MtauT <- tcrossprod(c(0.2,0.1)) * matrix(c(1,0.5,0.5,1),2,2)
 seqTime <- seq(0,4,length.out=25)
 
-set.seed(10)
-RE <- rmvnorm(n.subject, mean = c(psiT,betaT), sigma = MtauT)
 
-ls.sim <- lapply(1:n.subject, function(iS){ ## iS <- 1  
-  iSim <- simBreak(c(1, length(seqTime)),
-                   breakpoint = c(min(seqTime),RE[iS,1],max(seqTime)),
-                   slope = c(RE[iS,2],0), sigma = sqrt(sigma2T),
-                   rdist.X = seqTime)
-  iSim$id <- iS
-  iSim
-})
-df.sim <- do.call(rbind,ls.sim)
+df.sim <- simBreak(c(n.subject, length(seqTime)),
+                   breakpoint = c(min(seqTime),psiT,max(seqTime)),
+                   slope = c(betaT,0), sigma = sqrt(sigma2T),
+                   tau = MtauT,
+                   rdist.X = seqTime,
+                   seed = 10)
 #+END_SRC
 
 #+RESULTS:
@@ -347,7 +342,7 @@ system.time( ## single subject
 
 #+RESULTS:
 :   bruger   system forløbet 
-:    12.24     0.72    13.11
+:    12.25     0.57    13.11
 
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
 head(resIntegral2)
@@ -470,7 +465,7 @@ system.time( ## whole dataset
 
 #+RESULTS:
 :   bruger   system forløbet 
-:     0.13     0.00     0.14
+:     0.21     0.02     0.22
 
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
 head(resIntegral)
@@ -518,7 +513,7 @@ logLikIntegral
 
 #+RESULTS:
 :   bruger   system forløbet 
-:     0.06     0.01     0.07
+:     0.08     0.00     0.09
 : [1] 59.66666
 
 ** Direct optimisation
@@ -539,7 +534,7 @@ system.time(
 : Use optim to estimate model parameters. 
 : Deduce random effects from the model parameters. 
 :   bruger   system forløbet 
-:     8.17     0.21     8.58
+:     8.47     0.24     8.81
 
 After back-transformation we obtain the following estimates:
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
@@ -548,7 +543,7 @@ coef(e.lmm, type = "param")
 
 #+RESULTS:
 :        beta         psi      tau_uu      tau_vv      tau_uv      sigma2 
-: 0.990207943 1.955411098 0.010533262 0.039523225 0.009221263 0.005146925
+: 0.990088249 1.955738404 0.010532852 0.039561547 0.009225692 0.005146449
 
 ** Estimating standard errors
 
@@ -564,7 +559,7 @@ system.time(
 : Use optim to estimate model parameters. 
 : Deduce random effects from the model parameters. 
 :   bruger   system forløbet 
-:    19.15     0.11    19.31
+:    23.66     0.38    24.45
 
 One can then invert the hessian, and take the square root of the
 diagonal elements to deduce the standard errors:
@@ -574,11 +569,11 @@ model.tables(e.lmmH)
 
 #+RESULTS:
 :           estimate          se       lower       upper p.value
-: beta   0.990088249 0.004579215 0.981113153 0.999063345       0
-: psi    1.955738354 0.007540243 1.940969671 1.970511868      NA
+: beta   0.990088249 0.004579215 0.981113153 0.999063346       0
+: psi    1.955738360 0.007540244 1.940969676 1.970511875      NA
 : tau_uu 0.010532852 0.093611980 0.008767248 0.012654024      NA
-: tau_vv 0.039561506 0.099043812 0.293024431 0.681269040      NA
-: tau_uv 0.009225687 0.089111851          NA          NA      NA
+: tau_vv 0.039561509 0.099043818 0.293024418 0.681269052      NA
+: tau_uv 0.009225688 0.089111851          NA          NA      NA
 : sigma2 0.005146449 0.099621464 0.004233599 0.006256128      NA
 
 However in some example the hessian was not estimated to be positive
@@ -679,17 +674,19 @@ head(coef(e.lmm))
 
 #+RESULTS:
 :   breakpoint  plateau     slope
-: 1   2.041871 2.095428 1.0262297
-: 2   1.478436 1.383768 0.9359675
-: 3   2.162109 2.130461 0.9853624
-: 4   1.647249 1.731448 1.0511154
-: 5   1.475091 1.416254 0.9601129
-: 6   2.492391 2.445015 0.9809915
+: 1   2.042193 2.095602 1.0261529
+: 2   1.478527 1.383575 0.9357794
+: 3   2.162432 2.130550 0.9852564
+: 4   1.647401 1.731384 1.0509789
+: 5   1.475246 1.416220 0.9599886
+: 6   2.492973 2.445687 0.9810324
 
 and display the corresponding fit:
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
 plot(e.lmm, by = "id")
 #+END_SRC
+
+#+RESULTS:
 
 #+BEGIN_SRC R :exports none :results output :session *R* :cache no
 ggsave(autoplot(e.lmm, by = "id")$plot, filename = file.path("figures","gg-meanFitRandom-mixed.pdf"), width = 7, height = 5)
@@ -700,6 +697,124 @@ ggsave(autoplot(e.lmm, by = "id")$plot, filename = file.path("figures","gg-meanF
 #+ATTR_LaTeX: :width 1\textwidth :options trim={0 0 0 0},clip :placement [!h]
 [[./figures/gg-meanFitRandom-mixed.pdf]]
 
+
+* Simulation study
+
+Compare two methods to locate the breakpoint:
+- time to first maximum
+- breakpoint model
+
+#+ATTR_LaTeX: :width 1\textwidth :options trim={0 0 0 0},clip :placement [!h]
+[[./figures/gg-max_vs_lmbreak.pdf]]
+
+Of note even with a noise-free trajectory, 
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+test <-  simBreak(c(1,25),
+                  breakpoint = c(0,2.2,4),
+                  slope = c(1,0), sigma = 1e-17, ## no noise
+                  rdist.X = seq(0,4,length.out=11))
+test$Y.round <- round(test$Y,3)
+setNames(test$Y.round, paste0("t=",test$X))
+#+END_SRC
+
+#+RESULTS:
+:   t=0 t=0.4 t=0.8 t=1.2 t=1.6   t=2 t=2.4 t=2.8 t=3.2 t=3.6   t=4 
+:   0.0   0.4   0.8   1.2   1.6   2.0   2.2   2.2   2.2   2.2   2.2
+
+the time to first maximum will over-estimate the breakpoint position
+if the measurement time is not aligned with the breakpoint, e.g.:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+test$X[which.max(test$Y.round)] ## should have been 2.2
+#+END_SRC
+
+#+RESULTS:
+: [1] 2.4
+
+\clearpage
+
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+library(lmbreak)
+library(pbapply)
+seqNoise <- c(0.00000000000001, 0.001, 0.01, 0.1, 1)
+sigmaRE <- list(c(0.00000001, 0.00000001),
+                c(0.2,0.1))
+rho <- matrix(c(1,0.5,0.5,1),2,2)
+n.sim <- 50
+cpus <- 12
+cl <- snow::makeSOCKcluster(cpus)
+doSNOW::registerDoSNOW(cl)
+
+parallel::clusterExport(cl,
+                        varlist = c("seqNoise","sigmaRE","rho","n.sim"))
+
+ls.sim <- pblapply(1:n.sim, function(iSim){ ## iSim <- 10
+  require(lmbreak)
+  iOut <- NULL
+  for(iRE in 1:length(sigmaRE)){ ## iRE <- 2
+    for(iNoise in seqNoise){ ## iNoise <- seqNoise[1]
+      ## simulate data
+      iDF <-  simBreak(c(16, 25),
+                       breakpoint = c(0,2,4),
+                       slope = c(1,0), sigma = iNoise^2,
+                       tau = tcrossprod(sigmaRE[[iRE]]) * rho,
+                       rdist.X = seq(0,4,length.out=25))
+      ## fit max (round to avoid 'numeric' local minima)
+      iXmax <- as.vector(by(iDF,iDF$id, function(iDF.id){
+        iDF.id$X[which.max(round(iDF.id$Y,6))]
+      }))
+      iOut1 <- data.frame(noise = iNoise, sigmaRE = sigmaRE[[iRE]][1],
+                          seed = iSim, method = "max",
+                          meanXmax = mean(iXmax))
+      ## fit lmbreak
+      iBreak <- try(mlmbreak(Y ~ 0 + bp(X, "10"), cluster = "id",
+                             data = iDF, trace = FALSE, start = "lmbreak"))
+      if(inherits(iBreak,"try-error")){
+        iOut2 <- NULL
+      }else{
+        iOut2 <- data.frame(noise = iNoise, sigmaRE = sigmaRE[[iRE]][1],
+                            seed = iSim, method = "lmbreak",
+                            meanXmax = mean(coef(iBreak)[,"breakpoint"]))
+      }
+      ## export
+      iOut <- rbind(iOut,iOut1,iOut2)
+    }}
+  return(iOut)
+}, cl = cl)
+#+END_SRC
+
+Estimation failure:
+#+BEGIN_SRC R :exports both :results output :session *R* :cache no
+df.sim <- do.call(rbind,ls.sim)
+table(df.sim$method) ## one failure
+#+END_SRC
+
+#+RESULTS:
+: 
+: lmbreak     max 
+:     499     500
+
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+df.sim$noise.f <- factor(df.sim$noise, levels = sort(unique(df.sim$noise)))
+df.sim$sigmaRE.label <- ifelse(df.sim$sigmaRE>0.001,"Subject-specific breakpoint \n Breakpoint not at a measurement time","Same breakpoint for all subjects \n Breakpoint at a measurement time")
+df.sim$sigmaRE.label <- factor(df.sim$sigmaRE.label, levels = unique(df.sim$sigmaRE.label))
+
+library(ggplot2)
+gg.Max_vs_lmbreak <- ggplot(df.sim, aes(x = noise.f, fill = method, y = meanXmax))
+gg.Max_vs_lmbreak <- gg.Max_vs_lmbreak + geom_hline(yintercept = 2) + geom_boxplot() + facet_wrap(~sigmaRE.label)
+gg.Max_vs_lmbreak <- gg.Max_vs_lmbreak + labs(x = "Noise level", y = "Estimated breakpoint")
+gg.Max_vs_lmbreak <- gg.Max_vs_lmbreak + ggtitle(paste0(n.sim," simulated datasets with 16 subjects, each having 25 measurements."))
+gg.Max_vs_lmbreak
+#+END_SRC
+
+#+RESULTS:
+: Der var 34 advarsler (brug warnings() for at se dem)
+
+#+BEGIN_SRC R :exports none :results output :session *R* :cache no
+ggsave(gg.Max_vs_lmbreak, filename = file.path("figures","gg-max_vs_lmbreak.pdf"), width = 7, height = 5)
+## ggplot(iDF,aes(x=X,y=Y,group=id)) + geom_line() + geom_point()
+#+END_SRC
+
+#+RESULTS:
 
 
 \clearpage
