@@ -213,8 +213,8 @@ system.time(
 
 This will fit a spline model for each cluster to initalize the
 breakpoint, which can be time consuming. An alternative is to only do
-that for the first cluster and, for the following clusters, use the average of the breakpoints from
-the 'previous' clusters:
+that for the first cluster and, for the following clusters, use the
+average of the breakpoints from the 'previous' clusters:
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
 system.time(
   e.XPall2 <- mlmbreak(score ~ 0 + bp(time, "101"), cluster = "id", data = SDIpsilo,
@@ -360,9 +360,9 @@ statistical inference is implemented. The [[https://cran.r-project.org/web/packa
 mature implementation of breakpoint models with possibilities for
 statistical inference.
 
-Another limitation of the current approach is the lack of a model of
-the 'average' response. While is possible to compute the average and
-standard deviation of the fit over all individuals, e.g.:
+Another limitation of the current approach is the lack of a model for
+the typical response. While is possible to compute the mean fit over
+all individuals, e.g.:
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
 library(LMMstar)
 fit.XPmean <- summarize(estimate ~ time, data = fit.XPall)[,c("observed","time","mean","sd")]
@@ -378,7 +378,9 @@ cbind(head(fit.XPmean),"",tail(fit.XPmean))
 : 5       15    4 0.5754325 0.23151378          15  439    0  0
 : 6       15    5 0.7192906 0.28939223          15  440    0  0
 
-its graphical display:
+it will reflect the marginal response, not the response of a typical
+individual. It is therefore does not follow the characteristics of the
+individual trajectories (piecewise linear trajectories):
 #+BEGIN_SRC R :exports both :results output :session *R* :cache no
 ## aggregate the observed scores
 SDIpsilo.aggr <- summarize(score ~ score + time, data = SDIpsilo)[,c("observed","time","score")]
@@ -400,16 +402,16 @@ gg.mean
 <img src="./inst/figures/gg-all-mean.png" title="101/11 pattern - all patient mean plot" alt="101/11 pattern - all patient mean plot" width="100%" style="display: block; margin: auto;" />
 #+END_HTML
 
+The maximum of the average fit is also below the individual plateau in
+that example. Indeed, in the extreme case where all individuals would
+plateau at 10, since they may plateau at different timepoints, the
+average will likely be below 10. The red curve is therefore not very
+informative about the experience of a new subject.
+
 #+BEGIN_SRC R :exports none :results output :session *R* :cache no
 ggplot2::ggsave(gg.mean, width = 7, height = 5, file = "inst/figures/gg-all-mean.png")
 #+END_SRC
 
-#+RESULTS:
-
-is not consistent with the individual models. Consider for instance
-the case where all individuals would have a plateau at 10. Because
-they may plateau at different timepoints, the average may always be
-below 10.
 
 
 
