@@ -22,7 +22,10 @@ with an argument pattern specifying the number of breakpoints and possible const
 
 \item{data}{[data.frame] dataset}
 
-\item{pattern}{[character or character vector] alternative way to specify the pattern.}
+\item{pattern}{[character or character vector or list] alternative way to specify the pattern.
+When multiple patterns are specified, they are either grouped according to the number of parameters (when specifying a vector) or position (when specifying a list).
+Patterns in each group are then tried simultaneously. If any lead to satisfactory convergence, the pattern with the highest R2 is kept.
+Otherwise the algorithm move to the patterns in the following group.}
 
 \item{start}{[numeric vector] starting values of the breakpoints.
 When greater than the number of breakpoints, all possible combinations of initialized breakpoint will be attempted and the model with the largest likelihood will be returned.}
@@ -53,7 +56,7 @@ If not enought points are found, quantiles of the response value (Y) are used in
 
 ####  simulate data ####
 set.seed(10)
-df1 <- simBreak(c(1, 100), breakpoint = c(0,1,3,4), slope = c(1,0,-1), sigma = 0.05)
+df1 <- simBreak(c(1, 50), breakpoint = c(0,1,3,4), slope = c(1,0,-1), sigma = 0.05)
 
 #### fit breakpoint regression ####
 ## broken line
@@ -98,6 +101,21 @@ gridCov101 <- data.frame(tester = "(0,0.5]",
                          X = coef(eCov.lmbreak101, "breakpoint.range"))
 predict(eCov.lmbreak101, newdata = gridCov101)
 predict(eCov.lmbreak101, newdata = gridCov101, continuity = FALSE, extrapolate = TRUE)
+
+#### pattern selection ####
+## take the pattern with the best R2
+e.lmbreak_R2 <- lmbreak(Y ~ bp(X, c("110","011","101")), data = df1)
+## Multiple R-squared:  0.9809,	Adjusted R-squared:  0.9792 
+
+e.lmbreak_R2.bis <- lmbreak(Y ~ bp(X, list(c("1111","110","011","101"))), data = df1)
+## Multiple R-squared:  0.9838,	Adjusted R-squared:  0.9824
+## Does not succeed in finding the parcimonious model
+
+## take the first pattern that converges
+e.lmbreak_cv <- lmbreak(Y ~ bp(X, list("110","011","101")), data = df1)
+
+## among patterns of equal complexity take the best R2
+e.lmbreak_R2cv <- lmbreak(Y ~ bp(X, c("1111","110","011","101")), data = df1)
 }
 \references{
 Muggeo, V. M. R. Estimating regression models with unknown break-points.

@@ -194,6 +194,14 @@ coef(e.XPrescue,c("pattern","breakpoint"))
 :   pattern breakpoint
 : 1      11   113.1476
 
+Internally, patterns are grouped according to the number of parameters
+(when specifying a vector) or position (when specifying a
+list). Patterns in each group are then tried simultaneously. If any
+lead to satisfactory convergence, the pattern with the highest R2 is
+kept. Otherwise the algorithm moves to the patterns in the following
+group.
+
+
 ** Functionalities: mutiple datasets
 
 The =mlmbreak= function provides a convenient way to fit a (separate)

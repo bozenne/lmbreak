@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  5 2024 (15:33) 
 ## Version: 
-## Last-Updated: sep 10 2026 (16:45) 
+## Last-Updated: dec  8 2026 (17:13) 
 ##           By: Brice Ozenne
-##     Update #: 1471
+##     Update #: 1514
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -24,7 +24,10 @@
 #' with an argument pattern specifying the number of breakpoints and possible constrains. See the section details.
 #' @param data [data.frame] dataset
 #' @param range [numeric vector of length 2] minimum and maximum outcome value at the breakpoints.
-#' @param pattern [character or character vector] alternative way to specify the pattern.
+#' @param pattern [character or character vector or list] alternative way to specify the pattern.
+#' When multiple patterns are specified, they are either grouped according to the number of parameters (when specifying a vector) or position (when specifying a list).
+#' Patterns in each group are then tried simultaneously. If any lead to satisfactory convergence, the pattern with the highest R2 is kept.
+#' Otherwise the algorithm move to the patterns in the following group.
 #' @param start [numeric vector] starting values of the breakpoints.
 #' When greater than the number of breakpoints, all possible combinations of initialized breakpoint will be attempted and the model with the largest likelihood will be returned.
 #' @param se [logical] should the uncertainty about the breakpoint position be quantified (EXPERIMENTAL).
@@ -58,7 +61,7 @@
 ##'
 ##' ####  simulate data ####
 ##' set.seed(10)
-##' df1 <- simBreak(c(1, 100), breakpoint = c(0,1,3,4), slope = c(1,0,-1), sigma = 0.05)
+##' df1 <- simBreak(c(1, 50), breakpoint = c(0,1,3,4), slope = c(1,0,-1), sigma = 0.05)
 ##'
 ##' #### fit breakpoint regression ####
 ##' ## broken line
@@ -103,6 +106,21 @@
 ##'                          X = coef(eCov.lmbreak101, "breakpoint.range"))
 ##' predict(eCov.lmbreak101, newdata = gridCov101)
 ##' predict(eCov.lmbreak101, newdata = gridCov101, continuity = FALSE, extrapolate = TRUE)
+##'
+##' #### pattern selection ####
+##' ## take the pattern with the best R2
+##' e.lmbreak_R2 <- lmbreak(Y ~ bp(X, c("110","011","101")), data = df1)
+##' ## Multiple R-squared:  0.9809,	Adjusted R-squared:  0.9792 
+##' 
+##' e.lmbreak_R2.bis <- lmbreak(Y ~ bp(X, list(c("1111","110","011","101"))), data = df1)
+##' ## Multiple R-squared:  0.9838,	Adjusted R-squared:  0.9824
+##' ## Does not succeed in finding the parcimonious model
+##' 
+##' ## take the first pattern that converges
+##' e.lmbreak_cv <- lmbreak(Y ~ bp(X, list("110","011","101")), data = df1)
+##' 
+##' ## among patterns of equal complexity take the best R2
+##' e.lmbreak_R2cv <- lmbreak(Y ~ bp(X, c("1111","110","011","101")), data = df1)
 
 ## * lmbreak (code)
 #' @export
@@ -199,7 +217,7 @@ lmbreak <- function(formula, data, pattern = NULL, start = NULL, range = NULL,
                  "Something like: Y ~ bp(X, pattern = \"111\") for 2 breakpoints \n",
                  "                Y ~ bp(X, pattern = \"101\") for 2 breakpoints with a plateau. \n")
         }
-
+        args.pattern <- "list"
         n.pattern <- sum(lengths(pattern))
         hierarchy.pattern <- unlist(lapply(1:length(pattern), function(iP){rep(iP,length(pattern[[iP]]))}))
         pattern <- unlist(pattern)
@@ -209,6 +227,7 @@ lmbreak <- function(formula, data, pattern = NULL, start = NULL, range = NULL,
                  "Something like: Y ~ bp(X, pattern = \"111\") for 2 breakpoints \n",
                  "                Y ~ bp(X, pattern = \"101\") for 2 breakpoints with a plateau. \n")
         }
+        args.pattern <- "vector"
         n.pattern <- length(pattern)
         hierarchy.pattern <- rep(1,n.pattern)
     }
@@ -361,8 +380,21 @@ lmbreak <- function(formula, data, pattern = NULL, start = NULL, range = NULL,
                            cv = NA, continuity = NA, regularity = NA, r2 = NA
                            )
     rownames(grid.fit) <- NULL
-    pattern2hierarchy <- stats::setNames(paste0(hierarchy.pattern,".",sapply(patternUsVs, "[[", "n.param")), pattern)
-    grid.fit$hierarchy <- as.numeric(factor(pattern2hierarchy, unique(pattern2hierarchy))[grid.fit$pattern])
+
+    ## update hierarchy
+    hierarchy.param <- sapply(patternUsVs, "[[", "n.param")
+    if(args.pattern=="vector"){ ## according to the number of parameters
+        pattern2hierarchy <- stats::setNames(paste0(hierarchy.pattern,".",hierarchy.param), pattern)
+        grid.fit$hierarchy <- as.numeric(factor(pattern2hierarchy, unique(pattern2hierarchy))[grid.fit$pattern])
+        type.r <- "r.squared"
+    }else{ ## according to the user pre-defined hierarchy
+        pattern2hierarchy <- stats::setNames(hierarchy.pattern, pattern)        
+        grid.fit$hierarchy <- as.numeric(factor(pattern2hierarchy, unique(pattern2hierarchy))[grid.fit$pattern])
+        type.r <- ifelse(max(tapply(hierarchy.param, hierarchy.pattern, function(iVec){length(unique(iVec))}))==1,
+                         "r.squared",
+                         "adj.r.squared")
+               
+    }
     grid.fit <- grid.fit[order(grid.fit$hierarchy,grid.fit$init.type,grid.fit$init),,drop=FALSE]
     grid.fit$index <- 1:NROW(grid.fit)
 
@@ -426,7 +458,8 @@ lmbreak <- function(formula, data, pattern = NULL, start = NULL, range = NULL,
         iCheckCV <- .checkCV.lmbreak(object = ls.fit[[iGrid]], data = data.fit,
                                      formula = patternUsVs[[iPattern]]$formula, formula.noVs = patternUsVs[[iPattern]]$formula.noVs,
                                      Us.label = patternUsVs[[iPattern]]$Us.label, Vs.label = patternUsVs[[iPattern]]$Vs.label,
-                                     var.bp = var.bp, tol =  control$tol, enforce.continuity = control$enforce.continuity, range = range)
+                                     var.bp = var.bp, tol =  control$tol, enforce.continuity = control$enforce.continuity, range = range,
+                                     type.r = type.r)
         ls.fit[[iGrid]]$model <- iCheckCV$lm
         ls.fit[[iGrid]]$opt$continuity <- iCheckCV$continuity
         ls.fit[[iGrid]]$opt$regularity <- iCheckCV$regularity
@@ -623,7 +656,7 @@ lmbreak <- function(formula, data, pattern = NULL, start = NULL, range = NULL,
 ## ** .checkCV.lmbreak
 ##' @description Check the properties of the estimated breakpoints
 ##' @noRd 
-.checkCV.lmbreak <- function(object, formula, formula.noVs, Us.label, Vs.label, data, var.bp, tol, enforce.continuity, range){
+.checkCV.lmbreak <- function(object, formula, formula.noVs, Us.label, Vs.label, data, var.bp, tol, enforce.continuity, range, type.r){
 
     if(inherits(object$error,"try-error")){
         breakpoint <- rep(NA_real_, NROW(object$breakpoint))
@@ -649,9 +682,9 @@ lmbreak <- function(formula, data, pattern = NULL, start = NULL, range = NULL,
         }
         if(enforce.continuity){
             attr(out$lm,"continuity") <- stats::lm(formula.noVs, data = data.UsVs)
-            out$r2 <- summary(attr(out$lm,"continuity"))$r.squared
+            out$r2 <- summary(attr(out$lm,"continuity"))[[type.r]]
         }else if(out$continuity){
-            out$r2 <- summary(out$lm)$r.squared
+            out$r2 <- summary(out$lm)[[type.r]]
         }else{
             out$r2 <- NA
         }

@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: apr  8 2024 (20:05) 
 ## Version: 
-## Last-Updated: maj 11 2026 (17:32) 
+## Last-Updated: dec  8 2026 (17:08) 
 ##           By: Brice Ozenne
-##     Update #: 68
+##     Update #: 70
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -45,7 +45,7 @@ if(FALSE){
     e.SERT <- mlmbreak(score ~ 0 + bp(time.num), pattern = c("01010","1010","101","011","11"), cluster = "PatientID", data = dtL.SERT, control = list(optimizer = "Muggeo"))
     expect_equal(logLik(e.SERT), -957.2124, tol = 1e-3)
     eDESCENTUN.SERT <- mlmbreak(score ~ 0 + bp(time.num), pattern = c("01010","1010","101","011","11"), cluster = "PatientID", data = dtL.SERT, control = list(optimizer = "BFGS"))
-    expect_equal(logLik(eDESCENTUN.SERT), -832.3615, tol = 1e-3)
+    expect_equal(logLik(eDESCENTUN.SERT), -832.4888, tol = 1e-3)
     
     plot(e.SERT, eDESCENTUN.SERT, labeller = label_value)
 
@@ -93,7 +93,7 @@ if(FALSE){
     e.LPM <- mlmbreak(score ~ 0 + bp(time.num), pattern = c("01010","10101","1010","0101","101","011","110","11"), cluster = "PatientID", data = dtL.LPM, control = list(optimizer = "Muggeo"))
     expect_equal(logLik(e.LPM), -2000.507, tol = 1e-3)
     eDESCENTUN.LPM <- mlmbreak(score ~ 0 + bp(time.num), pattern = c("01010","10101","1010","0101","101","011","110","11"), cluster = "PatientID", data = dtL.LPM, control = list(optimizer = "BFGS"))
-    expect_equal(logLik(eDESCENTUN.LPM), -1644.594, tol = 1e-3)
+    expect_equal(logLik(eDESCENTUN.LPM), -1647.236, tol = 1e-3)
 
     plot(e.LPM, eDESCENTUN.LPM, labeller = label_value)
 
@@ -121,7 +121,7 @@ if(FALSE){
     e.FP <- mlmbreak(score ~ 0 + bp(time.num), pattern = c("01010","10101","1010","0101","101","011","110","11"), cluster = "id", data = dtL, control = list(optimizer = "Muggeo"))
     expect_equal(logLik(e.FP), -239.6338, tol = 1e-3)
     eDESCENTUN.FP <- mlmbreak(score ~ 0 + bp(time.num), pattern = c("01010","10101","1010","0101","101","011","110","11"), cluster = "id", data = dtL, control = list(optimizer = "BFGS"))
-    expect_equal(logLik(eDESCENTUN.FP), -187.8784, tol = 1e-3)
+    expect_equal(logLik(eDESCENTUN.FP), -203.1355, tol = 1e-3)
 
     plot(e.FP, eDESCENTUN.FP, labeller = label_value)
 }

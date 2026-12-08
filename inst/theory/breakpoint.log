@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (MiKTeX 25.4) (preloaded format=pdflatex 2025.7.9)  10 SEP 2026 19:25
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (MiKTeX 25.4) (preloaded format=pdflatex 2025.7.9)  15 SEP 2026 10:14
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1486,7 +1486,16 @@ n/12 )$ \T1/lmr/m/n/12 is the hat ma-trix and $[]$.
  []
 
 
-Overfull \hbox (62.43945pt too wide) detecteormation for U+dsrom on input line 3
+Overfull \hbox (62.43945pt too wide) detected at line 295
+[]
+ []
+
+
+Overfull \hbox (34.11894pt too wide) detected at line 305
+[]
+ []
+
+LaTeX Font Info:    Trying to load font information for U+dsrom on input line 3
 10.
 
 (C:\Users\hpl802\AppData\Local\Programs\MiKTeX\tex/latex/doublestroke\udsrom.fd
@@ -1525,7 +1534,7 @@ LaTeX Font Info:    External font `lmex10' loaded for size
 [5
 
 ]
-<./figures/gg-traj-mixed.pdf, id=130, 361.35pt x 180.675pt>
+<./figures/gg-traj-mixed.pdf, id=162, 361.35pt x 180.675pt>
 File: ./figures/gg-traj-mixed.pdf Graphic file (type pdf)
 <use ./figures/gg-traj-mixed.pdf>
 Package pdftex.def Info: ./figures/gg-traj-mixed.pdf  used on input line 475.
@@ -1560,10 +1569,6 @@ Overfull \hbox (89.79189pt too wide) detected at line 595
  []
 
 
-LaTeX Warning: Reference `SM:Integration_GaussianD' on page 8 undefined on inpu
-t line 596.
-
-
 
 [8
 
@@ -1578,15 +1583,8 @@ Overfull \hbox (93.99866pt too wide) in paragraph at lines 607--607
  []
 
 
-LaTeX Warning: Reference `SM:squareL1' on page 9 undefined on input line 615.
-
-
-LaTeX Warning: Reference `SM:Integration_GaussianDCDF' on page 9 undefined on i
-nput line 625.
-
-
-Overfull \hbox (9.48518pt too wide) in paragraph at lines 624--631
-\T1/lmr/m/n/12 Which, us-ing ap-pendix [], leads to [] 
+Overfull \hbox (14.68216pt too wide) in paragraph at lines 624--631
+\T1/lmr/m/n/12 Which, us-ing ap-pendix [][]A.2[][], leads to [] 
  []
 
 
@@ -1600,10 +1598,6 @@ Overfull \hbox (164.49765pt too wide) in paragraph at lines 639--639
  []
 
 
-LaTeX Warning: Reference `SM:Integration_GaussianD' on page 9 undefined on inpu
-t line 641.
-
-
 
 [9]
 
@@ -1614,7 +1608,7 @@ t line 641.
 LaTeX Font Warning: Font shape `U/stmry/b/n' undefined
 (Font)              using `U/stmry/m/n' instead on input line 821.
 
-<./figures/gg-meanFitTraj-mixed.pdf, id=240, 578.16pt x 289.08pt>
+<./figures/gg-meanFitTraj-mixed.pdf, id=276, 578.16pt x 289.08pt>
 File: ./figures/gg-meanFitTraj-mixed.pdf Graphic file (type pdf)
 <use ./figures/gg-meanFitTraj-mixed.pdf>
 Package pdftex.def Info: ./figures/gg-meanFitTraj-mixed.pdf  used on input line
@@ -1625,7 +1619,7 @@ Package pdftex.def Info: ./figures/gg-meanFitTraj-mixed.pdf  used on input line
 [12]
 
 [13 <./figures/gg-meanFitTraj-mixed.pdf>]
-<./figures/gg-meanFitRandom-mixed.pdf, id=269, 505.89pt x 361.35pt>
+<./figures/gg-meanFitRandom-mixed.pdf, id=305, 505.89pt x 361.35pt>
 File: ./figures/gg-meanFitRandom-mixed.pdf Graphic file (type pdf)
 <use ./figures/gg-meanFitRandom-mixed.pdf>
 Package pdftex.def Info: ./figures/gg-meanFitRandom-mixed.pdf  used on input li
@@ -1634,21 +1628,42 @@ ne 909.
 
 
 [14 <./figures/gg-meanFitRandom-mixed.pdf>]
+<./figures/gg-max_vs_lmbreak.pdf, id=322, 505.89pt x 361.35pt>
+File: ./figures/gg-max_vs_lmbreak.pdf Graphic file (type pdf)
+<use ./figures/gg-max_vs_lmbreak.pdf>
+Package pdftex.def Info: ./figures/gg-max_vs_lmbreak.pdf  used on input line 92
+1.
+(pdftex.def)             Requested size: 430.00462pt x 307.15446pt.
 
-LaTeX Warning: File `./figures/gg-max_vs_break.pdf' not found on input line 955
-.
+
+[15 <./figures/gg-max_vs_lmbreak.pdf>]
+
+[16
+
+]
+
+[17]
+Overfull \hbox (17.77664pt too wide) detected at line 1050
+[]
+ []
 
 
-! Package pdftex.def Error: File `./figures/gg-max_vs_break.pdf' not found: usi
-ng draft setting.
 
-See the pdftex.def package documentation for explanation.
-Type  H <return>  for immediate help.
- ...                                              
-                                                  
-l.955 ...textwidth]{./figures/gg-max_vs_break.pdf}
-                                                  
-? 2 (\OML/lmm/m/it/12
+[18
+
+]
+Overfull \hbox (2.52383pt too wide) detected at line 1078
+[]
+ []
+
+
+Overfull \hbox (13.5248pt too wide) detected at line 1085
+[]
+ []
+
+
+Overfull \hbox (42.88022pt too wide) in paragraph at lines 1085--1090
+\T1/lmr/m/n/12 Now de-fine $\OML/lmm/m/it/12 J\OT1/lmr/m/n/12 (\OML/lmm/m/it/12
  F\OT1/lmr/m/n/12 ) = [] ^^H  []$ \T1/lmr/m/n/12 whose deriva-tive equals $\OML
 /lmm/m/it/12 J[]\OT1/lmr/m/n/12 (\OML/lmm/m/it/12 F\OT1/lmr/m/n/12 ) = [] \OML/
 lmm/m/it/12 ^^^  [] []$\T1/lmr/m/n/12 . 

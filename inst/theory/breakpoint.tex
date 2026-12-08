@@ -1,4 +1,4 @@
-% Created 2026-09-10 to 19:25
+% Created 2026-09-15 ti 10:14
 % Intended LaTeX compiler: pdflatex
 \documentclass[12pt]{article}
 
@@ -234,10 +234,10 @@ and (1.75,0.4) .. cycle;
 
 \maketitle
 \section{Subject specific, single breakpoint, single slope}
-\label{sec:orge7385bb}
+\label{sec:orgd47d4e0}
 
 \subsection{Direct optimisation}
-\label{sec:orgd45f8c6}
+\label{sec:orgca85693}
 
 Consider a response variable \(Y\) and an explanatory variable \(X\)
 related by:
@@ -277,7 +277,7 @@ smoothness.
 
 \clearpage
 \subsection{Gradient descent}
-\label{sec:org23a4642}
+\label{sec:org79258d8}
 
 One can re-write the residual sum of squares as:
 \begin{align*}
@@ -346,7 +346,7 @@ So the first 'derivative' should solve:
 
 \clearpage
 \subsection{Example}
-\label{sec:orgd323054}
+\label{sec:org6e2df64}
 
 Simulate some data:
 \begin{lstlisting}[language=r,numbers=none]
@@ -444,10 +444,10 @@ We retrieve the estimate and log-likelihood of \texttt{lmbreak}.
 
 \clearpage
 \section{Mixed model, single breakpoint, single slope}
-\label{sec:org3f70e46}
+\label{sec:org9af290b}
 
 \subsection{Example}
-\label{sec:org5e6fef5}
+\label{sec:orgd39862f}
 
 We will consider a dataset of 20 subjects with 25 observations each:
 \begin{lstlisting}[language=r,numbers=none]
@@ -478,7 +478,7 @@ df.sim <- simBreak(c(n.subject, length(seqTime)),
 
 \clearpage
 \subsection{Model}
-\label{sec:orgda405f3}
+\label{sec:orgdfcdf7a}
 
 Consider a set of \(n\) subjects each undergoing \(T\) measurements at
 equally spaced timepoints \(1,\ldots,T\) of an outcome variable
@@ -521,9 +521,9 @@ where \(\mu(t,\beta,\psi,u_i,v_i) = \beta t + u_i t\) when \(t \leq
 \psi + v_i\) \newline and \(\mu(t,\beta,\psi,u_i,v_i) = \beta (\psi +
 v_i) + u_i (\psi + v_i)\) otherwise.
 \subsection{Likelihood}
-\label{sec:org63e4376}
+\label{sec:org82fbd98}
 \subsubsection{Bivariate integral}
-\label{sec:orge8ba7c7}
+\label{sec:orgcd64db8}
 
 Introduce \(\Theta =
 (\beta,\psi,\tau_{u,u},\tau_{u,v},\tau_{v,v},\sigma^2)\), we can
@@ -578,7 +578,7 @@ head(resIntegral2)
 Since standard optimizers may evaluate the likelihood a large number
 of times this direct approach is not really feasible (too slow).
 \subsubsection{Nested univariate integrals}
-\label{sec:org5a5cc26}
+\label{sec:orgc731a63}
 
 To simplify the numerical integration for a bivariate integral to
 univariate integral, we start by splitting second integral depending
@@ -734,7 +734,7 @@ logLikIntegral
 [1] 59.66666
 \end{verbatim}
 \subsection{Direct optimisation}
-\label{sec:orgdf928cf}
+\label{sec:orgff8d1a9}
 
 One can then use \texttt{optim} to find for the model parameters maximizing the likelihood.
 \begin{itemize}
@@ -772,7 +772,7 @@ coef(e.lmm, type = "param")
 0.990088249 1.955738404 0.010532852 0.039561547 0.009225692 0.005146449
 \end{verbatim}
 \subsection{Estimating standard errors}
-\label{sec:orgf7f4df6}
+\label{sec:orgafa82ff}
 
 It is possible to use numerical differentiation to obtain the hessian:
 \begin{lstlisting}[language=r,numbers=none]
@@ -814,7 +814,7 @@ sigma2 0.005146449 0.099621464 0.004233599 0.006256128      NA
 However in some example the hessian was not estimated to be positive
 definite, leading to difficulty in obtaining standard errors.
 \subsection{Estimating the random effects}
-\label{sec:orgb988881}
+\label{sec:orgefcb545}
 
 Knowing the model parameters and a vector of outcomes for a specific
 subject, we can evaluate the subject-specific random effect as the
@@ -909,7 +909,7 @@ plot(e.lmm, by = "id")
 \includegraphics[trim={0 0 0 0},clip,width=1\textwidth]{./figures/gg-meanFitRandom-mixed.pdf}
 \end{center}
 \section{Simulation study}
-\label{sec:org3bde9ca}
+\label{sec:org99e308a}
 
 Compare two methods to locate the breakpoint:
 \begin{itemize}
@@ -1023,7 +1023,7 @@ lmbreak     max
 
 \appendix
 \section{Mathematical relationships}
-\label{sec:org799a3bf}
+\label{sec:org702f43a}
 
 We denote by
 \begin{align*}
@@ -1106,7 +1106,7 @@ the constant equals zero, and thus \(I(F)=J(F)\). Hence:
 }
 \end{align*}
 \subsection{Expectations with Gaussian variables}
-\label{sec:orgfff93be}
+\label{sec:org340abf0}
 
 \begin{align*}
 \Esp\left[\Ind[v_i < t-\psi]\right] &= \int_{-\infty}^{t-\psi} \frac{1}{\sqrt{2\pi \tau_{v,v}}} \exp\left(-\frac{v_i^2}{2\tau_{v,v}}\right)dv_i  = \Phi_{0,\tau_{v,v}}(t-\psi) = \Phi\left(\frac{t-\psi}{\sqrt{\tau_{vv}}}\right) 
@@ -1190,7 +1190,7 @@ Integrating by parts and using the previous results one can show that:
 \Esp\left[ v_i^4\,\Ind[t-\psi-v_i>0] \right] = \tau_{vv}^2 \left[ 3\Phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) - \left\{ \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right)^3 + 3 \left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right\} \phi\!\left( \frac{t-\psi}{\sqrt{\tau_{vv}}} \right) \right]
 \end{align*}
 \subsection{Covariance with Gaussian variables}
-\label{sec:org8f2e4ce}
+\label{sec:orgdb707e1}
 
 From standard results on the bivariate gaussian distribution
 \begin{align*}
@@ -1275,7 +1275,7 @@ All in all:
 
 \clearpage
 \section{Extra derivations}
-\label{sec:org53e074f}
+\label{sec:orgcf32bf4}
 
 \subsection{Form the square}
 \label{SM:squareL1}
