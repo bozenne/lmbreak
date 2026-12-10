@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  5 2024 (15:33) 
 ## Version: 
-## Last-Updated: dec 10 2026 (10:01) 
+## Last-Updated: dec 10 2026 (10:09) 
 ##           By: Brice Ozenne
-##     Update #: 1525
+##     Update #: 1526
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -34,9 +34,9 @@
 #' See the section details of \code{\link{lmbreak.options}}.
 #' @param trace [0,1,2] trace the execution of the function.
 #' @param range.x [numeric vector of length 2] minimum and maximum acceptable breakpoint values.
-#' Used by the optimizer to constrain the update of breakpoints.
+#' Used by the optimizer to constrain the update of breakpoints (by default set to range of the observed data minus half the minimum distance between data points).
 #' @param range.y [numeric vector of length 2] minimum and maximum acceptable outcome value at the breakpoints.
-#' Not used by the optimizer, only used to check whether the 'regularity' property of the solution.
+#' Not used by the optimizer, only used to check whether the 'regularity' property of the solution (by default no check is performed).#' 
 #' @param digits [integer] how to round values that are displayed in the terminal.
 #'
 #'

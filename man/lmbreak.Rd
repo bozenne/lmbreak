@@ -32,10 +32,10 @@ Otherwise the algorithm move to the patterns in the following group.}
 When greater than the number of breakpoints, all possible combinations of initialized breakpoint will be attempted and the model with the largest likelihood will be returned.}
 
 \item{range.x}{[numeric vector of length 2] minimum and maximum acceptable breakpoint values.
-Used by the optimizer to constrain the update of breakpoints.}
+Used by the optimizer to constrain the update of breakpoints (by default set to range of the observed data minus half the minimum distance between data points).}
 
 \item{range.y}{[numeric vector of length 2] minimum and maximum acceptable outcome value at the breakpoints.
-Not used by the optimizer, only used to check whether the 'regularity' property of the solution.}
+Not used by the optimizer, only used to check whether the 'regularity' property of the solution (by default no check is performed).#'}
 
 \item{se}{[logical] should the uncertainty about the breakpoint position be quantified (EXPERIMENTAL).}
 
