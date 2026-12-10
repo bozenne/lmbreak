@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr 20 2024 (15:24) 
 ## Version: 
-## Last-Updated: maj 11 2026 (17:16) 
+## Last-Updated: dec 10 2026 (10:05) 
 ##           By: Brice Ozenne
-##     Update #: 82
+##     Update #: 88
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -209,14 +209,16 @@ optim.lmbreak_NLMINB <- function(formula, formula.noVs, pattern, Us.label, Us.si
 
 
 ## * optim.lmbreak_BFGS (BFGS with subgradient)
-optim.lmbreak_BFGS <- function(formula, formula.noVs, pattern, Us.label, Us.sign, Vs.label, transform,
+optim.lmbreak_BFGS <- function(formula, formula.noVs, pattern, Us.label, Us.sign, Vs.label, transform, range.bp,
                                var.response, var.bp, data,
                                n.iter, tol, initialization, 
                                trace, digits){
     
     ## *** prepare
     n.breakpoint <- length(Us.label)
-    bp.range <- c(attr(data,"min.bp"),attr(data,"max.bp"))
+    if(is.null(range.bp)){
+        range.bp <- c(attr(data,"min.bp"),attr(data,"max.bp"))
+    }
     bp.min.diff <- attr(data,"min.diff.bp")
     Id <- diag(1,NROW(data))
     data$Us0 <- data[[var.bp]]
@@ -234,16 +236,16 @@ optim.lmbreak_BFGS <- function(formula, formula.noVs, pattern, Us.label, Us.sign
     ## *** gradient descent
     if(transform){
 
-        if((initialization[1] > bp.range[1]+bp.min.diff/2) && (initialization[length(initialization)]+bp.min.diff/2 < bp.range[2])){
+        if((initialization[1] > range.bp[1]+bp.min.diff/2) && (initialization[length(initialization)]+bp.min.diff/2 < range.bp[2])){
             trans.min.diff <- bp.min.diff
         }else{ ## handle the case where the breakpoint is close to the border: ensures that the transformation is feasible
-            trans.factor <- max(ceiling(bp.min.diff/(initialization[1] - bp.range[1])),
-                                ceiling(bp.min.diff/(bp.range[2] - initialization[length(initialization)])))
+            trans.factor <- max(ceiling(bp.min.diff/(initialization[1] - range.bp[1])),
+                                ceiling(bp.min.diff/(range.bp[2] - initialization[length(initialization)])))
             trans.min.diff <- 1.5*bp.min.diff/trans.factor
         }
 
-        initialization.trans <- transformPsi(initialization, min = bp.range[1], max = bp.range[2], mindiff = trans.min.diff, jacobian = FALSE)
-        attr(transform,"range") <- bp.range
+        initialization.trans <- transformPsi(initialization, min = range.bp[1], max = range.bp[2], mindiff = trans.min.diff, jacobian = FALSE)
+        attr(transform,"range") <- range.bp
         attr(transform,"mindiff") <- trans.min.diff
 
         ## SANITY CHECK
@@ -256,23 +258,22 @@ optim.lmbreak_BFGS <- function(formula, formula.noVs, pattern, Us.label, Us.sign
                                       gr = function(psi){.score.lmbreak(psi, indiv = FALSE, transform = transform, formula = formula.noVs, data = data, var.bp = var.bp, dX.skeleton = dX.skeleton, var.response = var.response, tol = tol[1])},
                                       control = list(maxit = 5*n.iter)), silent = TRUE)
         if(!inherits(res.optim, "try-error")){
-            iBreakpoint <- backtransformPsi(res.optim$par, min = bp.range[1], max = bp.range[2], mindiff = bp.min.diff, jacobian = FALSE)
+            iBreakpoint <- backtransformPsi(res.optim$par, min = range.bp[1], max = range.bp[2], mindiff = bp.min.diff, jacobian = FALSE)
         }else{
             iBreakpoint <- initialization*NA
         }
     }else{       
-        
         ## SANITY CHECK
         ## .RSS.lmbreak(initialization, indiv = FALSE, transform = FALSE, formula = formula.noVs, data = data, var.bp = var.bp, var.response = var.response)
-        ## .RSS.lmbreak(rep(bp.range[1], n.breakpoint) + bp.min.diff/2, indiv = FALSE, transform = FALSE, formula = formula.noVs, data = data, var.bp = var.bp, var.response = var.response)
-        ## .RSS.lmbreak(rep(bp.range[2], n.breakpoint) - bp.min.diff/2, indiv = FALSE, transform = FALSE, formula = formula.noVs, data = data, var.bp = var.bp, var.response = var.response)
+        ## .RSS.lmbreak(rep(range.bp[1], n.breakpoint) + bp.min.diff/2, indiv = FALSE, transform = FALSE, formula = formula.noVs, data = data, var.bp = var.bp, var.response = var.response)
+        ## .RSS.lmbreak(rep(range.bp[2], n.breakpoint) - bp.min.diff/2, indiv = FALSE, transform = FALSE, formula = formula.noVs, data = data, var.bp = var.bp, var.response = var.response)
         ## numDeriv::jacobian(.RSS.lmbreak, indiv = FALSE, initialization, transform = FALSE, formula = formula.noVs, data = data, var.bp = var.bp, var.response = var.response)
         ## .score.lmbreak(initialization, indiv = FALSE, transform = FALSE, formula = formula.noVs, data = data, var.bp = var.bp, var.response = var.response, dX.skeleton = dX.skeleton, tol = tol[1])
         res.optim <- try(stats::optim(par = initialization, method = "L-BFGS-B",
                                       fn = function(psi){.RSS.lmbreak(psi, indiv = FALSE, transform = FALSE, formula = formula.noVs, data = data, var.bp = var.bp, var.response = var.response)},
                                       gr = function(psi){.score.lmbreak(psi, indiv = FALSE, transform = FALSE, formula = formula.noVs, data = data, var.bp = var.bp, dX.skeleton = dX.skeleton, var.response = var.response, tol = tol[1])},
-                                      lower = rep(bp.range[1], n.breakpoint) + bp.min.diff/2,
-                                      upper = rep(bp.range[2], n.breakpoint) - bp.min.diff/2,
+                                      lower = rep(range.bp[1], n.breakpoint) + bp.min.diff/2,
+                                      upper = rep(range.bp[2], n.breakpoint) - bp.min.diff/2,
                                       control = list(maxit = 5*n.iter)), silent = TRUE)
         if(!inherits(res.optim, "try-error")){
             iBreakpoint <- res.optim$par

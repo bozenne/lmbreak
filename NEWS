@@ -8,6 +8,7 @@ REMOVE: element or software dependency removed from the package.
 
 * Version 0.1.3
 ** User visible changes
+      - BREAK: range argument in lmbreak has been renamed range.y. NEW argument range.x for the user to select the acceptable range for the breakpoints. 
       - FIX: hierarchy when using lmbreak with pattern = list(c("1111","111")) now keeps all patterns at the same hierarchy. Not completely satisfactory fix as the (adjusted) R2 may not reflect well the best parcimonious model.
 
 * Version 0.1.2

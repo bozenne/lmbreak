@@ -9,7 +9,8 @@ lmbreak(
   data,
   pattern = NULL,
   start = NULL,
-  range = NULL,
+  range.x = NULL,
+  range.y = NULL,
   se = FALSE,
   control = NULL,
   trace = FALSE,
@@ -30,7 +31,11 @@ Otherwise the algorithm move to the patterns in the following group.}
 \item{start}{[numeric vector] starting values of the breakpoints.
 When greater than the number of breakpoints, all possible combinations of initialized breakpoint will be attempted and the model with the largest likelihood will be returned.}
 
-\item{range}{[numeric vector of length 2] minimum and maximum outcome value at the breakpoints.}
+\item{range.x}{[numeric vector of length 2] minimum and maximum acceptable breakpoint values.
+Used by the optimizer to constrain the update of breakpoints.}
+
+\item{range.y}{[numeric vector of length 2] minimum and maximum acceptable outcome value at the breakpoints.
+Not used by the optimizer, only used to check whether the 'regularity' property of the solution.}
 
 \item{se}{[logical] should the uncertainty about the breakpoint position be quantified (EXPERIMENTAL).}
 

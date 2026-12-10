@@ -3,9 +3,9 @@
 ## Author: Brice Ozenne
 ## Created: Apr  5 2024 (15:33) 
 ## Version: 
-## Last-Updated: dec  8 2026 (17:13) 
+## Last-Updated: dec 10 2026 (10:01) 
 ##           By: Brice Ozenne
-##     Update #: 1514
+##     Update #: 1525
 ##----------------------------------------------------------------------
 ## 
 ### Commentary: 
@@ -23,7 +23,6 @@
 #' @param formula a formula where the breakpoint variable appears on the right hand side
 #' with an argument pattern specifying the number of breakpoints and possible constrains. See the section details.
 #' @param data [data.frame] dataset
-#' @param range [numeric vector of length 2] minimum and maximum outcome value at the breakpoints.
 #' @param pattern [character or character vector or list] alternative way to specify the pattern.
 #' When multiple patterns are specified, they are either grouped according to the number of parameters (when specifying a vector) or position (when specifying a list).
 #' Patterns in each group are then tried simultaneously. If any lead to satisfactory convergence, the pattern with the highest R2 is kept.
@@ -34,6 +33,10 @@
 #' @param control [list] parameters to be passed to the optimizer (n.iter,tol,enforce.continuity,optimize.step).
 #' See the section details of \code{\link{lmbreak.options}}.
 #' @param trace [0,1,2] trace the execution of the function.
+#' @param range.x [numeric vector of length 2] minimum and maximum acceptable breakpoint values.
+#' Used by the optimizer to constrain the update of breakpoints.
+#' @param range.y [numeric vector of length 2] minimum and maximum acceptable outcome value at the breakpoints.
+#' Not used by the optimizer, only used to check whether the 'regularity' property of the solution.
 #' @param digits [integer] how to round values that are displayed in the terminal.
 #'
 #'
@@ -124,7 +127,7 @@
 
 ## * lmbreak (code)
 #' @export
-lmbreak <- function(formula, data, pattern = NULL, start = NULL, range = NULL, 
+lmbreak <- function(formula, data, pattern = NULL, start = NULL, range.x = NULL, range.y = NULL, 
                     se = FALSE,
                     control = NULL, trace = FALSE, digits = NULL){
 
@@ -276,23 +279,44 @@ lmbreak <- function(formula, data, pattern = NULL, start = NULL, range = NULL,
     attr(data.fit, "max.bp") <- 0.5*(data.fit[[var.bp]][NROW(data.fit)]+data.fit[[var.bp]][NROW(data.fit)-1])
     
     ## *** find range
-    if(!is.null(range)){
-        if(!is.numeric(range)){
-            stop("Argument \'range\' should be a numeric vector. \n")
+    if(!is.null(range.x)){
+        if(!is.numeric(range.x)){
+            stop("Argument \'range.x\' should be a numeric vector. \n")
         }
-        if(length(range)!=2){
-            stop("Argument \'range\' should have length 2. \n")
+        if(length(range.x)!=2){
+            stop("Argument \'range.x\' should have length 2. \n")
         }
-        if(any(is.na(range))){
-            stop("Argument \'range\' should not contain NAs. \n")
+        if(any(is.na(range.x))){
+            stop("Argument \'range.x\' should not contain NAs. \n")
         }
-        if(range[1]>=range[2]){
-            stop("The first element of argument \'range\' should be strictly superior to the second element. \n")
+        if(range.x[1]>=range.x[2]){
+            stop("The first element of argument \'range.x\' should be strictly superior to the second element. \n")
         }
-    }else{
-        range <- c(-Inf,Inf)
+        if(control$optimizer %in% c("BFGS","L-BFGS-B") == FALSE){
+            message("Argument \'range.x\' is ignored unless an element in the list of argument \'optimizer\' \n",
+                    "is optimizer = \"BFGS\" or optimizer = \"L-BFGS-B\". \n")
+        }
+        if(range.x[1] <0 && is.infinite(range.x[1]) && is.infinite(range.x[2]) && range.x[2]>0 && control$optimizer == "BFGS"){
+            control$optimizer <- "L-BFGS-B"
+        }
     }
 
+    if(!is.null(range.y)){
+        if(!is.numeric(range.y)){
+            stop("Argument \'range.y\' should be a numeric vector. \n")
+        }
+        if(length(range.y)!=2){
+            stop("Argument \'range.y\' should have length 2. \n")
+        }
+        if(any(is.na(range.y))){
+            stop("Argument \'range.y\' should not contain NAs. \n")
+        }
+        if(range.y[1]>=range.y[2]){
+            stop("The first element of argument \'range.y\' should be strictly superior to the second element. \n")
+        }
+    }else{
+        range.y <- c(-Inf,Inf)
+    }
     ## ** initialization
 
     ## *** breakpoint
@@ -446,7 +470,7 @@ lmbreak <- function(formula, data, pattern = NULL, start = NULL, range = NULL,
                                                         trace = trace-1.999999, digits = digits), silent = TRUE)
         }else if(control$optimizer %in% c("BFGS","L-BFGS-B")){
             ls.fit[[iGrid]] <- try(optim.lmbreak_BFGS(formula = patternUsVs[[iPattern]]$formula, formula.noVs = patternUsVs[[iPattern]]$formula.noVs, pattern = iPattern,
-                                                      transform = control$optimizer == "BFGS",
+                                                      transform = control$optimizer == "BFGS", range.bp = range.x,
                                                       Us.label = patternUsVs[[iPattern]]$breakpoint.Us, Us.sign = patternUsVs[[iPattern]]$breakpoint.sign,
                                                       Vs.label = patternUsVs[[iPattern]]$Vs.label,
                                                       var.response = var.response, var.bp = var.bp, data = data.fit,
@@ -458,7 +482,7 @@ lmbreak <- function(formula, data, pattern = NULL, start = NULL, range = NULL,
         iCheckCV <- .checkCV.lmbreak(object = ls.fit[[iGrid]], data = data.fit,
                                      formula = patternUsVs[[iPattern]]$formula, formula.noVs = patternUsVs[[iPattern]]$formula.noVs,
                                      Us.label = patternUsVs[[iPattern]]$Us.label, Vs.label = patternUsVs[[iPattern]]$Vs.label,
-                                     var.bp = var.bp, tol =  control$tol, enforce.continuity = control$enforce.continuity, range = range,
+                                     var.bp = var.bp, tol =  control$tol, enforce.continuity = control$enforce.continuity, range = range.y,
                                      type.r = type.r)
         ls.fit[[iGrid]]$model <- iCheckCV$lm
         ls.fit[[iGrid]]$opt$continuity <- iCheckCV$continuity
